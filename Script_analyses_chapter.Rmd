@@ -1,0 +1,1935 @@
+---
+title: "Analyses_simulation_GM_WM"
+author: "Lea Michel"
+date: "2025-11-11"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+#Library
+```{r, warning=FALSE, message=FALSE}
+
+library(gamm4)
+library(dplyr)
+library(ggplot2)
+library(itsadug)
+library(ggpubr)
+library(corrplot)
+
+```
+
+
+#Load the datasets
+Load the datasets for the five groups.
+```{r, warning=FALSE, message=FALSE}
+#OAS
+setwd("C:/Users/leamic/Documents/Projects/Simulation_long/Simulation-main/data/OSA")
+OSA_data1<-read.csv(file="OSA_data1.csv", header=TRUE, sep=",", dec=".")
+OSA_data2<-read.csv(file="OSA_data2.csv", header=TRUE, sep=",", dec=".")
+OSA_data3<-read.csv(file="OSA_data3.csv", header=TRUE, sep=",", dec=".")
+
+#dpn
+setwd("C:/Users/leamic/Documents/Projects/Simulation_long/Simulation-main/data/dpn")
+dpn_data1<-read.csv(file="dpn_data1.csv", header=TRUE, sep=",", dec=".")
+dpn_data2<-read.csv(file="dpn_data2.csv", header=TRUE, sep=",", dec=".")
+dpn_data3<-read.csv(file="dpn_data3.csv", header=TRUE, sep=",", dec=".")
+
+#leer
+setwd("C:/Users/leamic/Documents/Projects/Simulation_long/Simulation-main/data/leer")
+leer_data1<-read.csv(file="leer_data1.csv", header=TRUE, sep=",", dec=".")
+leer_data2<-read.csv(file="leer_data2.csv", header=TRUE, sep=",", dec=".")
+leer_data3<-read.csv(file="leer_data3.csv", header=TRUE, sep=",", dec=".")
+
+#paint
+setwd("C:/Users/leamic/Documents/Projects/Simulation_long/Simulation-main/data/paint")
+paint_data1<-read.csv(file="paint_data1.csv", header=TRUE, sep=",", dec=".")
+paint_data2<-read.csv(file="paint_data2.csv", header=TRUE, sep=",", dec=".")
+paint_data3<-read.csv(file="paint_data3.csv", header=TRUE, sep=",", dec=".")
+
+#site4802
+setwd("C:/Users/leamic/Documents/Projects/Simulation_long/Simulation-main/data/site4802")
+site4802_data1<-read.csv(file="site4802_data1.csv", header=TRUE, sep=",", dec=".")
+site4802_data2<-read.csv(file="site4802_data2.csv", header=TRUE, sep=",", dec=".")
+site4802_data3<-read.csv(file="site4802_data3.csv", header=TRUE, sep=",", dec=".")
+
+
+```
+
+#Prepare the datasets
+Load the datasets for the five groups.
+```{r, warning=FALSE, message=FALSE}
+#OAS
+OSA_data1<-OSA_data1[,c("subject_id","age","sex","gm_volume","wm_volume")]
+OSA_data2<-OSA_data2[,c("subject_id","age","sex","gm_volume","wm_volume")]
+OSA_data3<-OSA_data3[,c("subject_id","age","sex","gm_volume","wm_volume")]
+
+#Class
+sapply(OSA_data1,class)
+OSA_data1$subject_id<-as.character(OSA_data1$subject_id)
+OSA_data2$subject_id<-as.character(OSA_data2$subject_id)
+
+#Change age from months to years
+OSA_data1<-OSA_data1 %>%
+  mutate(age = age/12)
+OSA_data2<-OSA_data2 %>%
+  mutate(age = age/12)
+OSA_data3<-OSA_data3 %>%
+  mutate(age = age/12)
+
+#Center the age variable
+OSA_data1$age_c <- as.numeric(scale(OSA_data1$age, scale = FALSE))     #age centered around the sample mean
+OSA_data2$age_c <- as.numeric(scale(OSA_data2$age, scale = FALSE))
+OSA_data3$age_c <- as.numeric(scale(OSA_data3$age, scale = FALSE))
+
+#dpn
+dpn_data1<-dpn_data1[,c("subject_id","age","sex","gm_volume","wm_volume")]
+dpn_data2<-dpn_data2[,c("subject_id","age","sex","gm_volume","wm_volume")]
+dpn_data3<-dpn_data3[,c("subject_id","age","sex","gm_volume","wm_volume")]
+
+#Change age from months to years
+dpn_data1<-dpn_data1 %>%
+  mutate(age = age/12)
+dpn_data2<-dpn_data2 %>%
+  mutate(age = age/12)
+dpn_data3<-dpn_data3 %>%
+  mutate(age = age/12)
+
+#Center the age variable
+dpn_data1$age_c <- as.numeric(scale(dpn_data1$age, scale = FALSE)) 
+dpn_data2$age_c <- as.numeric(scale(dpn_data2$age, scale = FALSE))
+dpn_data3$age_c <- as.numeric(scale(dpn_data3$age, scale = FALSE))
+
+#leer
+leer_data1<-leer_data1[,c("subject_id","age","sex","gm_volume","wm_volume")]
+leer_data2<-leer_data2[,c("subject_id","age","sex","gm_volume","wm_volume")]
+leer_data3<-leer_data3[,c("subject_id","age","sex","gm_volume","wm_volume")]
+
+#Change age from months to years
+leer_data1<-leer_data1 %>%
+  mutate(age = age/12)
+leer_data2<-leer_data2 %>%
+  mutate(age = age/12)
+leer_data3<-leer_data3 %>%
+  mutate(age = age/12)
+
+#Center the age variable
+leer_data1$age_c <- as.numeric(scale(leer_data1$age, scale = FALSE)) 
+leer_data2$age_c <- as.numeric(scale(leer_data2$age, scale = FALSE))
+leer_data3$age_c <- as.numeric(scale(leer_data3$age, scale = FALSE))
+
+#paint
+paint_data1<-paint_data1[,c("subject_id","age","sex","gm_volume","wm_volume")]
+paint_data2<-paint_data2[,c("subject_id","age","sex","gm_volume","wm_volume")]
+paint_data3<-paint_data3[,c("subject_id","age","sex","gm_volume","wm_volume")]
+
+#Change age from months to years
+paint_data1<-paint_data1 %>%
+  mutate(age = age/12)
+paint_data2<-paint_data2 %>%
+  mutate(age = age/12)
+paint_data3<-paint_data3 %>%
+  mutate(age = age/12)
+
+#Center the age variable
+paint_data1$age_c <- as.numeric(scale(paint_data1$age, scale = FALSE)) 
+paint_data2$age_c <- as.numeric(scale(paint_data2$age, scale = FALSE))
+paint_data3$age_c <- as.numeric(scale(paint_data3$age, scale = FALSE))
+
+#site4802
+site4802_data1<-site4802_data1[,c("subject_id","age","sex","gm_volume","wm_volume")]
+site4802_data2<-site4802_data2[,c("subject_id","age","sex","gm_volume","wm_volume")]
+site4802_data3<-site4802_data3[,c("subject_id","age","sex","gm_volume","wm_volume")]
+
+#Change age from months to years
+site4802_data1<-site4802_data1 %>%
+  mutate(age = age/12)
+site4802_data2<-site4802_data2 %>%
+  mutate(age = age/12)
+site4802_data3<-site4802_data3 %>%
+  mutate(age = age/12)
+
+#Center the age variable
+site4802_data1$age_c <- as.numeric(scale(site4802_data1$age, scale = FALSE)) 
+site4802_data2$age_c <- as.numeric(scale(site4802_data2$age, scale = FALSE))
+site4802_data3$age_c <- as.numeric(scale(site4802_data3$age, scale = FALSE))
+
+```
+
+#Plots 
+```{r, warning=FALSE, message=FALSE}
+
+##### OSA_data ###########################################
+ggplot(data = OSA_data1, aes(x = age, y = gm_volume)) +
+  geom_point() +
+  geom_smooth()
+
+ggplot(data = OSA_data2, aes(x = age, y = gm_volume)) +
+  geom_point() +
+  geom_smooth()
+
+ggplot(data = OSA_data3, aes(x = age, y = gm_volume)) +
+  geom_point() +
+  geom_smooth()
+
+
+```
+
+
+#Models for OSA 
+We estimated gamm for the total grey matter volume and the white matter volume
+```{r, warning=FALSE, message=FALSE}
+set.seed(18)
+##### OSA_data1 ###########################################
+OSA_data1$sex[OSA_data1$sex == 0] <- "male"
+OSA_data1$sex[OSA_data1$sex == 1] <- "female"
+OSA_data1$sex <- ordered(OSA_data1$sex)
+
+
+#Models
+model_OSA1_GM<-gamm4(formula = gm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = OSA_data1,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+model_OSA1_WM<-gamm4(formula = wm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = OSA_data1,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+predicted_values_OSA_data1 <- data.frame(subject_id=unique(OSA_data1$subject_id),    #table to record the predicted value for participant
+                                         i_gm_volume=ranef(model_OSA1_GM$mer)$subject_id[1][,1],
+                                         s_gm_volume=ranef(model_OSA1_GM$mer)$subject_id[2][,1],
+                                         i_wm_volume=ranef(model_OSA1_WM$mer)$subject_id[1][,1],
+                                         s_wm_volume=ranef(model_OSA1_WM$mer)$subject_id[2][,1])
+
+#Check fit
+summary(model_OSA1_GM$mer)
+summary(model_OSA1_GM$gam)
+k.check(model_OSA1_GM$gam)
+
+#Plot
+pred_OSA1_GM <- get_predictions(model_OSA1_GM$gam, cond = list(age_c = seq(min(OSA_data1$age_c, na.rm = T),
+                                                                   max(OSA_data1$age_c, na.rm = T),
+                                                                   length.out = nrow(OSA_data1)), se = T))
+pred_OSA1_GM = pred_OSA1_GM %>% mutate(gm_volume = 1)
+
+pred_OSA1_WM <- get_predictions(model_OSA1_WM$gam, cond = list(age_c = seq(min(OSA_data1$age_c, na.rm = T),
+                                                                   max(OSA_data1$age_c, na.rm = T),
+                                                                   length.out = nrow(OSA_data1)), se = T))
+pred_OSA1_WM = pred_OSA1_WM %>% mutate(wm_volume = 1)
+
+#Add real age
+mean_age <- mean(OSA_data1$age, na.rm = TRUE)
+pred_OSA1_GM<-pred_OSA1_GM %>%
+  mutate(age_actual = age_c + mean_age)
+pred_OSA1_WM<-pred_OSA1_WM %>%
+  mutate(age_actual = age_c + mean_age)
+
+OSA_sub1 <- OSA_data1 %>%
+  dplyr::sample_frac(0.20)
+
+plot_OSA1_GM<-ggplot(OSA_data1, aes(x = age, y = gm_volume))+
+   geom_point(data = OSA_sub1,color = "lightgreen", size = 0.3, alpha = 0.15)+
+   geom_line(data = OSA_sub1,aes(x = age, y = gm_volume, group= subject_id), color = "lightgreen", alpha = 0.15)+
+   geom_ribbon(data = pred_OSA1_GM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "green4")+
+   geom_line(data = pred_OSA1_GM, aes(x = age_actual,y = fit), show.legend = F, colour = "darkgreen", linewidth = 1.5)+
+  labs(title = "OSA_data1", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+plot_OSA1_WM<-ggplot(OSA_data1, aes(x = age, y = wm_volume))+
+   geom_point(data = OSA_sub1,color = "lightpink", size = 0.3, alpha = 0.15)+
+   geom_line(data = OSA_sub1,aes(x = age, y = wm_volume, group= subject_id), color = "lightpink", alpha = 0.15)+
+   geom_ribbon(data = pred_OSA1_WM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "pink3")+
+   geom_line(data = pred_OSA1_WM, aes(x = age_actual,y = fit), show.legend = F, colour = "pink4", linewidth = 1.5)+
+  labs(title = "OSA_data1", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+#Correlations
+int_OSA1<-cor(predicted_values_OSA_data1[,c("i_gm_volume")],predicted_values_OSA_data1[,c("i_wm_volume")])
+slo_OSA1<-cor(predicted_values_OSA_data1[,c("s_gm_volume")],predicted_values_OSA_data1[,c("s_wm_volume")])
+iGM_sWM_OSA1<-cor(predicted_values_OSA_data1[,c("i_gm_volume")],predicted_values_OSA_data1[,c("s_wm_volume")])
+iWM_sGM_OSA1<-cor(predicted_values_OSA_data1[,c("i_wm_volume")],predicted_values_OSA_data1[,c("s_gm_volume")])
+
+intercepts_GM_OSA1<-predicted_values_OSA_data1[,c("i_gm_volume")]
+slopes_GM_OSA1<-predicted_values_OSA_data1[,c("s_gm_volume")]
+intercepts_WM_OSA1<-predicted_values_OSA_data1[,c("i_wm_volume")]
+slopes_WM_OSA1<-predicted_values_OSA_data1[,c("s_wm_volume")]
+
+
+##### OSA_data2 ###########################################
+OSA_data2$sex[OSA_data2$sex == 0] <- "male"
+OSA_data2$sex[OSA_data2$sex == 1] <- "female"
+OSA_data2$sex <- ordered(OSA_data2$sex)
+
+
+#Models
+model_OSA2_GM<-gamm4(formula = gm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = OSA_data2,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+model_OSA2_WM<-gamm4(formula = wm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = OSA_data2,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+predicted_values_OSA_data2 <- data.frame(subject_id=unique(OSA_data2$subject_id),   
+                                         i_gm_volume=ranef(model_OSA2_GM$mer)$subject_id[1][,1],
+                                         s_gm_volume=ranef(model_OSA2_GM$mer)$subject_id[2][,1],
+                                         i_wm_volume=ranef(model_OSA2_WM$mer)$subject_id[1][,1],
+                                         s_wm_volume=ranef(model_OSA2_WM$mer)$subject_id[2][,1])
+
+#Check fit
+summary(model_OSA2_GM$mer)
+summary(model_OSA2_GM$gam)
+k.check(model_OSA2_GM$gam)
+
+#Plot
+pred_OSA2_GM <- get_predictions(model_OSA2_GM$gam, cond = list(age_c = seq(min(OSA_data2$age_c, na.rm = T),
+                                                                   max(OSA_data2$age_c, na.rm = T),
+                                                                   length.out = nrow(OSA_data2)), se = T))
+pred_OSA2_GM = pred_OSA2_GM %>% mutate(gm_volume = 1)
+
+pred_OSA2_WM <- get_predictions(model_OSA2_WM$gam, cond = list(age_c = seq(min(OSA_data2$age_c, na.rm = T),
+                                                                   max(OSA_data2$age_c, na.rm = T),
+                                                                   length.out = nrow(OSA_data2)), se = T))
+pred_OSA2_WM = pred_OSA2_WM %>% mutate(wm_volume = 1)
+
+#Add real age
+mean_age <- mean(OSA_data2$age, na.rm = TRUE)
+pred_OSA2_GM<-pred_OSA2_GM %>%
+  mutate(age_actual = age_c + mean_age)
+pred_OSA2_WM<-pred_OSA2_WM %>%
+  mutate(age_actual = age_c + mean_age)
+
+OSA_sub2 <- OSA_data2 %>%
+  dplyr::sample_frac(0.20)
+
+plot_OSA2_GM<-ggplot(OSA_data2, aes(x = age, y = gm_volume))+
+   geom_point(data = OSA_sub2,color = "lightgreen", size = 0.3, alpha = 0.15)+
+   geom_line(data = OSA_sub2,aes(x = age, y = gm_volume, group= subject_id), color = "lightgreen", alpha = 0.15)+
+   geom_ribbon(data = pred_OSA2_GM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "green4")+
+   geom_line(data = pred_OSA2_GM, aes(x = age_actual,y = fit), show.legend = F, colour = "darkgreen", linewidth = 1.5)+
+  labs(title = "OSA_data2", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+plot_OSA2_WM<-ggplot(OSA_data2, aes(x = age, y = wm_volume))+
+   geom_point(data = OSA_sub2,color = "lightpink", size = 0.3, alpha = 0.15)+
+   geom_line(data = OSA_sub2,aes(x = age, y = wm_volume, group= subject_id), color = "lightpink", alpha = 0.15)+
+   geom_ribbon(data = pred_OSA2_WM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "pink3")+
+   geom_line(data = pred_OSA2_WM, aes(x = age_actual,y = fit), show.legend = F, colour = "pink4", linewidth = 1.5)+
+  labs(title = "OSA_data2", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+#Correlations
+int_OSA2<-cor(predicted_values_OSA_data2[,c("i_gm_volume")],predicted_values_OSA_data2[,c("i_wm_volume")])
+slo_OSA2<-cor(predicted_values_OSA_data2[,c("s_gm_volume")],predicted_values_OSA_data2[,c("s_wm_volume")])
+iGM_sWM_OSA2<-cor(predicted_values_OSA_data2[,c("i_gm_volume")],predicted_values_OSA_data2[,c("s_wm_volume")])
+iWM_sGM_OSA2<-cor(predicted_values_OSA_data2[,c("i_wm_volume")],predicted_values_OSA_data2[,c("s_gm_volume")])
+
+intercepts_GM_OSA2<-predicted_values_OSA_data2[,c("i_gm_volume")]
+slopes_GM_OSA2<-predicted_values_OSA_data2[,c("s_gm_volume")]
+intercepts_WM_OSA2<-predicted_values_OSA_data2[,c("i_wm_volume")]
+slopes_WM_OSA2<-predicted_values_OSA_data2[,c("s_wm_volume")]
+
+##### OSA_data3 ###########################################
+OSA_data3$sex[OSA_data3$sex == 0] <- "male"
+OSA_data3$sex[OSA_data3$sex == 1] <- "female"
+OSA_data3$sex <- ordered(OSA_data3$sex)
+
+
+#Models
+model_OSA3_GM<-gamm4(formula = gm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = OSA_data3,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+model_OSA3_WM<-gamm4(formula = wm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = OSA_data3,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+predicted_values_OSA_data3 <- data.frame(subject_id=unique(OSA_data3$subject_id),   
+                                         i_gm_volume=ranef(model_OSA3_GM$mer)$subject_id[1][,1],
+                                         s_gm_volume=ranef(model_OSA3_GM$mer)$subject_id[2][,1],
+                                         i_wm_volume=ranef(model_OSA3_WM$mer)$subject_id[1][,1],
+                                         s_wm_volume=ranef(model_OSA3_WM$mer)$subject_id[2][,1])
+
+#Check fit
+summary(model_OSA3_GM$mer)
+summary(model_OSA3_GM$gam)
+k.check(model_OSA3_GM$gam)
+
+#Plot
+pred_OSA3_GM <- get_predictions(model_OSA3_GM$gam, cond = list(age_c = seq(min(OSA_data3$age_c, na.rm = T),
+                                                                   max(OSA_data3$age_c, na.rm = T),
+                                                                   length.out = nrow(OSA_data3)), se = T))
+pred_OSA3_GM = pred_OSA3_GM %>% 
+  mutate(gm_volume = 1)
+
+pred_OSA3_WM <- get_predictions(model_OSA3_WM$gam, cond = list(age_c = seq(min(OSA_data3$age_c, na.rm = T),
+                                                                   max(OSA_data3$age_c, na.rm = T),
+                                                                   length.out = nrow(OSA_data3)), se = T))
+pred_OSA3_WM = pred_OSA3_WM %>% 
+  mutate(wm_volume = 1)
+
+#Add real age
+mean_age <- mean(OSA_data3$age, na.rm = TRUE)
+pred_OSA3_GM<-pred_OSA3_GM %>%
+  mutate(age_actual = age_c + mean_age)
+pred_OSA3_WM<-pred_OSA3_WM %>%
+  mutate(age_actual = age_c + mean_age)
+
+OSA_sub3 <- OSA_data3 %>%
+  dplyr::sample_frac(0.20)
+
+plot_OSA3_GM<-ggplot(OSA_data3, aes(x = age, y = gm_volume))+
+   geom_point(data = OSA_sub3,color = "lightgreen", size = 0.3, alpha = 0.15)+
+   geom_line(data = OSA_sub3,aes(x = age, y = gm_volume, group= subject_id), color = "lightgreen", alpha = 0.15)+
+   geom_ribbon(data = pred_OSA3_GM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "green4")+
+   geom_line(data = pred_OSA3_GM, aes(x = age_actual,y = fit), show.legend = F, colour = "darkgreen", linewidth = 1.5)+
+  labs(title = "OSA_data3", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+plot_OSA3_WM<-ggplot(OSA_data3, aes(x = age, y = wm_volume))+
+   geom_point(data = OSA_sub3,color = "lightpink", size = 0.3, alpha = 0.15)+
+   geom_line(data = OSA_sub3,aes(x = age, y = wm_volume, group= subject_id), color = "lightpink", alpha = 0.15)+
+   geom_ribbon(data = pred_OSA3_WM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "pink3")+
+   geom_line(data = pred_OSA3_WM, aes(x = age_actual,y = fit), show.legend = F, colour = "pink4", linewidth = 1.5)+
+  labs(title = "OSA_data3", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+#Correlations
+int_OSA3<-cor(predicted_values_OSA_data3[,c("i_gm_volume")],predicted_values_OSA_data3[,c("i_wm_volume")])
+slo_OSA3<-cor(predicted_values_OSA_data3[,c("s_gm_volume")],predicted_values_OSA_data3[,c("s_wm_volume")])
+iGM_sWM_OSA3<-cor(predicted_values_OSA_data3[,c("i_gm_volume")],predicted_values_OSA_data3[,c("s_wm_volume")])
+iWM_sGM_OSA3<-cor(predicted_values_OSA_data3[,c("i_wm_volume")],predicted_values_OSA_data3[,c("s_gm_volume")])
+
+intercepts_GM_OSA3<-predicted_values_OSA_data3[,c("i_gm_volume")]
+slopes_GM_OSA3<-predicted_values_OSA_data3[,c("s_gm_volume")]
+intercepts_WM_OSA3<-predicted_values_OSA_data3[,c("i_wm_volume")]
+slopes_WM_OSA3<-predicted_values_OSA_data3[,c("s_wm_volume")]
+
+```
+
+#Models for dpn 
+We estimated gamm for the total grey matter volume and the white matter volume
+```{r, warning=FALSE, message=FALSE}
+set.seed(18)
+##### dpn_data1 ###########################################
+dpn_data1$sex[dpn_data1$sex == 0] <- "male"
+dpn_data1$sex[dpn_data1$sex == 1] <- "female"
+dpn_data1$sex <- ordered(dpn_data1$sex)
+
+
+#Models
+model_dpn1_GM<-gamm4(formula = gm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = dpn_data1,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+model_dpn1_WM<-gamm4(formula = wm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = dpn_data1,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+predicted_values_dpn_data1 <- data.frame(subject_id=unique(dpn_data1$subject_id),    #table to record the predicted value for participant
+                                         i_gm_volume=ranef(model_dpn1_GM$mer)$subject_id[1][,1],
+                                         s_gm_volume=ranef(model_dpn1_GM$mer)$subject_id[2][,1],
+                                         i_wm_volume=ranef(model_dpn1_WM$mer)$subject_id[1][,1],
+                                         s_wm_volume=ranef(model_dpn1_WM$mer)$subject_id[2][,1])
+
+#Check fit
+summary(model_dpn1_GM$mer)
+summary(model_dpn1_GM$gam)
+k.check(model_dpn1_GM$gam)
+
+#Plot
+pred_dpn1_GM <- get_predictions(model_dpn1_GM$gam, cond = list(age_c = seq(min(dpn_data1$age_c, na.rm = T),
+                                                                   max(dpn_data1$age_c, na.rm = T),
+                                                                   length.out = nrow(dpn_data1)), se = T))
+pred_dpn1_GM = pred_dpn1_GM %>% mutate(gm_volume = 1)
+
+pred_dpn1_WM <- get_predictions(model_dpn1_WM$gam, cond = list(age_c = seq(min(dpn_data1$age_c, na.rm = T),
+                                                                   max(dpn_data1$age_c, na.rm = T),
+                                                                   length.out = nrow(dpn_data1)), se = T))
+pred_dpn1_WM = pred_dpn1_WM %>% mutate(wm_volume = 1)
+
+#Add real age
+mean_age <- mean(dpn_data1$age, na.rm = TRUE)
+pred_dpn1_GM<-pred_dpn1_GM %>%
+  mutate(age_actual = age_c + mean_age)
+pred_dpn1_WM<-pred_dpn1_WM %>%
+  mutate(age_actual = age_c + mean_age)
+
+dpn_sub1 <- dpn_data1 %>%
+  dplyr::sample_frac(0.20)
+
+plot_dpn1_GM<-ggplot(dpn_data1, aes(x = age, y = gm_volume))+
+   geom_point(data = dpn_sub1,color = "lightgreen", size = 0.3, alpha = 0.15)+
+   geom_line(data = dpn_sub1,aes(x = age, y = gm_volume, group= subject_id), color = "lightgreen", alpha = 0.15)+
+   geom_ribbon(data = pred_dpn1_GM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "green4")+
+   geom_line(data = pred_dpn1_GM, aes(x = age_actual,y = fit), show.legend = F, colour = "darkgreen", linewidth = 1.5)+
+  labs(title = "dpn_data1", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+plot_dpn1_WM<-ggplot(dpn_data1, aes(x = age, y = wm_volume))+
+   geom_point(data = dpn_sub1,color = "lightpink", size = 0.3, alpha = 0.15)+
+   geom_line(data = dpn_sub1,aes(x = age, y = wm_volume, group= subject_id), color = "lightpink", alpha = 0.15)+
+   geom_ribbon(data = pred_dpn1_WM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "pink3")+
+   geom_line(data = pred_dpn1_WM, aes(x = age_actual,y = fit), show.legend = F, colour = "pink4", linewidth = 1.5)+
+  labs(title = "dpn_data1", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+#Correlations
+int_dpn1<-cor(predicted_values_dpn_data1[,c("i_gm_volume")],predicted_values_dpn_data1[,c("i_wm_volume")])
+slo_dpn1<-cor(predicted_values_dpn_data1[,c("s_gm_volume")],predicted_values_dpn_data1[,c("s_wm_volume")])
+iGM_sWM_dpn1<-cor(predicted_values_dpn_data1[,c("i_gm_volume")],predicted_values_dpn_data1[,c("s_wm_volume")])
+iWM_sGM_dpn1<-cor(predicted_values_dpn_data1[,c("i_wm_volume")],predicted_values_dpn_data1[,c("s_gm_volume")])
+
+intercepts_GM_dpn1<-predicted_values_dpn_data1[,c("i_gm_volume")]
+slopes_GM_dpn1<-predicted_values_dpn_data1[,c("s_gm_volume")]
+intercepts_WM_dpn1<-predicted_values_dpn_data1[,c("i_wm_volume")]
+slopes_WM_dpn1<-predicted_values_dpn_data1[,c("s_wm_volume")]
+
+
+##### dpn_data2 ###########################################
+dpn_data2$sex[dpn_data2$sex == 0] <- "male"
+dpn_data2$sex[dpn_data2$sex == 1] <- "female"
+dpn_data2$sex <- ordered(dpn_data2$sex)
+
+
+#Models
+model_dpn2_GM<-gamm4(formula = gm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = dpn_data2,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+model_dpn2_WM<-gamm4(formula = wm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = dpn_data2,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+predicted_values_dpn_data2 <- data.frame(subject_id=unique(dpn_data2$subject_id),   
+                                         i_gm_volume=ranef(model_dpn2_GM$mer)$subject_id[1][,1],
+                                         s_gm_volume=ranef(model_dpn2_GM$mer)$subject_id[2][,1],
+                                         i_wm_volume=ranef(model_dpn2_WM$mer)$subject_id[1][,1],
+                                         s_wm_volume=ranef(model_dpn2_WM$mer)$subject_id[2][,1])
+
+#Check fit
+summary(model_dpn2_GM$mer)
+summary(model_dpn2_GM$gam)
+k.check(model_dpn2_GM$gam)
+
+#Plot
+pred_dpn2_GM <- get_predictions(model_dpn2_GM$gam, cond = list(age_c = seq(min(dpn_data2$age_c, na.rm = T),
+                                                                   max(dpn_data2$age_c, na.rm = T),
+                                                                   length.out = nrow(dpn_data2)), se = T))
+pred_dpn2_GM = pred_dpn2_GM %>% mutate(gm_volume = 1)
+
+pred_dpn2_WM <- get_predictions(model_dpn2_WM$gam, cond = list(age_c = seq(min(dpn_data2$age_c, na.rm = T),
+                                                                   max(dpn_data2$age_c, na.rm = T),
+                                                                   length.out = nrow(dpn_data2)), se = T))
+pred_dpn2_WM = pred_dpn2_WM %>% mutate(wm_volume = 1)
+
+#Add real age
+mean_age <- mean(dpn_data2$age, na.rm = TRUE)
+pred_dpn2_GM<-pred_dpn2_GM %>%
+  mutate(age_actual = age_c + mean_age)
+pred_dpn2_WM<-pred_dpn2_WM %>%
+  mutate(age_actual = age_c + mean_age)
+
+dpn_sub2 <- dpn_data2 %>%
+  dplyr::sample_frac(0.20)
+
+plot_dpn2_GM<-ggplot(dpn_data2, aes(x = age, y = gm_volume))+
+   geom_point(data = dpn_sub2,color = "lightgreen", size = 0.3, alpha = 0.15)+
+   geom_line(data = dpn_sub2,aes(x = age, y = gm_volume, group= subject_id), color = "lightgreen", alpha = 0.15)+
+   geom_ribbon(data = pred_dpn2_GM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "green4")+
+   geom_line(data = pred_dpn2_GM, aes(x = age_actual,y = fit), show.legend = F, colour = "darkgreen", linewidth = 1.5)+
+  labs(title = "dpn_data2", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+plot_dpn2_WM<-ggplot(dpn_data2, aes(x = age, y = wm_volume))+
+   geom_point(data = dpn_sub2,color = "lightpink", size = 0.3, alpha = 0.15)+
+   geom_line(data = dpn_sub2,aes(x = age, y = wm_volume, group= subject_id), color = "lightpink", alpha = 0.15)+
+   geom_ribbon(data = pred_dpn2_WM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "pink3")+
+   geom_line(data = pred_dpn2_WM, aes(x = age_actual,y = fit), show.legend = F, colour = "pink4", linewidth = 1.5)+
+  labs(title = "dpn_data2", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+#Correlations
+int_dpn2<-cor(predicted_values_dpn_data2[,c("i_gm_volume")],predicted_values_dpn_data2[,c("i_wm_volume")])
+slo_dpn2<-cor(predicted_values_dpn_data2[,c("s_gm_volume")],predicted_values_dpn_data2[,c("s_wm_volume")])
+iGM_sWM_dpn2<-cor(predicted_values_dpn_data2[,c("i_gm_volume")],predicted_values_dpn_data2[,c("s_wm_volume")])
+iWM_sGM_dpn2<-cor(predicted_values_dpn_data2[,c("i_wm_volume")],predicted_values_dpn_data2[,c("s_gm_volume")])
+
+intercepts_GM_dpn2<-predicted_values_dpn_data2[,c("i_gm_volume")]
+slopes_GM_dpn2<-predicted_values_dpn_data2[,c("s_gm_volume")]
+intercepts_WM_dpn2<-predicted_values_dpn_data2[,c("i_wm_volume")]
+slopes_WM_dpn2<-predicted_values_dpn_data2[,c("s_wm_volume")]
+
+##### dpn_data3 ###########################################
+dpn_data3$sex[dpn_data3$sex == 0] <- "male"
+dpn_data3$sex[dpn_data3$sex == 1] <- "female"
+dpn_data3$sex <- ordered(dpn_data3$sex)
+
+
+#Models
+model_dpn3_GM<-gamm4(formula = gm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = dpn_data3,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+model_dpn3_WM<-gamm4(formula = wm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = dpn_data3,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+predicted_values_dpn_data3 <- data.frame(subject_id=unique(dpn_data3$subject_id),   
+                                         i_gm_volume=ranef(model_dpn3_GM$mer)$subject_id[1][,1],
+                                         s_gm_volume=ranef(model_dpn3_GM$mer)$subject_id[2][,1],
+                                         i_wm_volume=ranef(model_dpn3_WM$mer)$subject_id[1][,1],
+                                         s_wm_volume=ranef(model_dpn3_WM$mer)$subject_id[2][,1])
+
+#Check fit
+summary(model_dpn3_GM$mer)
+summary(model_dpn3_GM$gam)
+k.check(model_dpn3_GM$gam)
+
+#Plot
+pred_dpn3_GM <- get_predictions(model_dpn3_GM$gam, cond = list(age_c = seq(min(dpn_data3$age_c, na.rm = T),
+                                                                   max(dpn_data3$age_c, na.rm = T),
+                                                                   length.out = nrow(dpn_data3)), se = T))
+pred_dpn3_GM = pred_dpn3_GM %>% mutate(gm_volume = 1)
+
+pred_dpn3_WM <- get_predictions(model_dpn3_WM$gam, cond = list(age_c = seq(min(dpn_data3$age_c, na.rm = T),
+                                                                   max(dpn_data3$age_c, na.rm = T),
+                                                                   length.out = nrow(dpn_data3)), se = T))
+pred_dpn3_WM = pred_dpn3_WM %>% mutate(wm_volume = 1)
+
+
+#Add real age
+mean_age <- mean(dpn_data3$age, na.rm = TRUE)
+pred_dpn3_GM<-pred_dpn3_GM %>%
+  mutate(age_actual = age_c + mean_age)
+pred_dpn3_WM<-pred_dpn3_WM %>%
+  mutate(age_actual = age_c + mean_age)
+
+dpn_sub3 <- dpn_data3 %>%
+  dplyr::sample_frac(0.20)
+
+plot_dpn3_GM<-ggplot(dpn_data3, aes(x = age, y = gm_volume))+
+   geom_point(data = dpn_sub3,color = "lightgreen", size = 0.3, alpha = 0.15)+
+   geom_line(data = dpn_sub3,aes(x = age, y = gm_volume, group= subject_id), color = "lightgreen", alpha = 0.15)+
+   geom_ribbon(data = pred_dpn3_GM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "green4")+
+   geom_line(data = pred_dpn3_GM, aes(x = age_actual,y = fit), show.legend = F, colour = "darkgreen", linewidth = 1.5)+
+  labs(title = "dpn_data3", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+plot_dpn3_WM<-ggplot(dpn_data3, aes(x = age, y = wm_volume))+
+   geom_point(data = dpn_sub3,color = "lightpink", size = 0.3, alpha = 0.15)+
+   geom_line(data = dpn_sub3,aes(x = age, y = wm_volume, group= subject_id), color = "lightpink", alpha = 0.15)+
+   geom_ribbon(data = pred_dpn3_WM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "pink3")+
+   geom_line(data = pred_dpn3_WM, aes(x = age_actual,y = fit), show.legend = F, colour = "pink4", linewidth = 1.5)+
+  labs(title = "dpn_data3", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+#Correlations
+int_dpn3<-cor(predicted_values_dpn_data3[,c("i_gm_volume")],predicted_values_dpn_data3[,c("i_wm_volume")])
+slo_dpn3<-cor(predicted_values_dpn_data3[,c("s_gm_volume")],predicted_values_dpn_data3[,c("s_wm_volume")])
+iGM_sWM_dpn3<-cor(predicted_values_dpn_data3[,c("i_gm_volume")],predicted_values_dpn_data3[,c("s_wm_volume")])
+iWM_sGM_dpn3<-cor(predicted_values_dpn_data3[,c("i_wm_volume")],predicted_values_dpn_data3[,c("s_gm_volume")])
+
+intercepts_GM_dpn3<-predicted_values_dpn_data3[,c("i_gm_volume")]
+slopes_GM_dpn3<-predicted_values_dpn_data3[,c("s_gm_volume")]
+intercepts_WM_dpn3<-predicted_values_dpn_data3[,c("i_wm_volume")]
+slopes_WM_dpn3<-predicted_values_dpn_data3[,c("s_wm_volume")]
+
+```
+
+#Models for leer 
+We estimated gamm for the total grey matter volume and the white matter volume
+```{r, warning=FALSE, message=FALSE}
+set.seed(18)
+##### leer_data1 ###########################################
+leer_data1$sex[leer_data1$sex == 0] <- "male"
+leer_data1$sex[leer_data1$sex == 1] <- "female"
+leer_data1$sex <- ordered(leer_data1$sex)
+
+
+#Models
+model_leer1_GM<-gamm4(formula = gm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = leer_data1,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+model_leer1_WM<-gamm4(formula = wm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = leer_data1,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+predicted_values_leer_data1 <- data.frame(subject_id=unique(leer_data1$subject_id),    #table to record the predicted value for participant
+                                         i_gm_volume=ranef(model_leer1_GM$mer)$subject_id[1][,1],
+                                         s_gm_volume=ranef(model_leer1_GM$mer)$subject_id[2][,1],
+                                         i_wm_volume=ranef(model_leer1_WM$mer)$subject_id[1][,1],
+                                         s_wm_volume=ranef(model_leer1_WM$mer)$subject_id[2][,1])
+
+#Check fit
+summary(model_leer1_GM$mer)
+summary(model_leer1_GM$gam)
+k.check(model_leer1_GM$gam)
+
+#Plot
+pred_leer1_GM <- get_predictions(model_leer1_GM$gam, cond = list(age_c = seq(min(leer_data1$age_c, na.rm = T),
+                                                                   max(leer_data1$age_c, na.rm = T),
+                                                                   length.out = nrow(leer_data1)), se = T))
+pred_leer1_GM = pred_leer1_GM %>% mutate(gm_volume = 1)
+
+pred_leer1_WM <- get_predictions(model_leer1_WM$gam, cond = list(age_c = seq(min(leer_data1$age_c, na.rm = T),
+                                                                   max(leer_data1$age_c, na.rm = T),
+                                                                   length.out = nrow(leer_data1)), se = T))
+pred_leer1_WM = pred_leer1_WM %>% mutate(wm_volume = 1)
+
+#Add real age
+mean_age <- mean(leer_data1$age, na.rm = TRUE)
+pred_leer1_GM<-pred_leer1_GM %>%
+  mutate(age_actual = age_c + mean_age)
+pred_leer1_WM<-pred_leer1_WM %>%
+  mutate(age_actual = age_c + mean_age)
+
+leer_sub1 <- leer_data1 %>%
+  dplyr::sample_frac(0.20)
+
+plot_leer1_GM<-ggplot(leer_data1, aes(x = age, y = gm_volume))+
+   geom_point(data = leer_sub1,color = "lightgreen", size = 0.3, alpha = 0.15)+
+   geom_line(data = leer_sub1,aes(x = age, y = gm_volume, group= subject_id), color = "lightgreen", alpha = 0.15)+
+   geom_ribbon(data = pred_leer1_GM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "green4")+
+   geom_line(data = pred_leer1_GM, aes(x = age_actual,y = fit), show.legend = F, colour = "darkgreen", linewidth = 1.5)+
+  labs(title = "leer_data1", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+plot_leer1_WM<-ggplot(leer_data1, aes(x = age, y = wm_volume))+
+   geom_point(data = leer_sub1,color = "lightpink", size = 0.3, alpha = 0.15)+
+   geom_line(data = leer_sub1,aes(x = age, y = wm_volume, group= subject_id), color = "lightpink", alpha = 0.15)+
+   geom_ribbon(data = pred_leer1_WM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "pink3")+
+   geom_line(data = pred_leer1_WM, aes(x = age_actual,y = fit), show.legend = F, colour = "pink4", linewidth = 1.5)+
+  labs(title = "leer_data1", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+#Correlations
+int_leer1<-cor(predicted_values_leer_data1[,c("i_gm_volume")],predicted_values_leer_data1[,c("i_wm_volume")])
+slo_leer1<-cor(predicted_values_leer_data1[,c("s_gm_volume")],predicted_values_leer_data1[,c("s_wm_volume")])
+iGM_sWM_leer1<-cor(predicted_values_leer_data1[,c("i_gm_volume")],predicted_values_leer_data1[,c("s_wm_volume")])
+iWM_sGM_leer1<-cor(predicted_values_leer_data1[,c("i_wm_volume")],predicted_values_leer_data1[,c("s_gm_volume")])
+
+intercepts_GM_leer1<-predicted_values_leer_data1[,c("i_gm_volume")]
+slopes_GM_leer1<-predicted_values_leer_data1[,c("s_gm_volume")]
+intercepts_WM_leer1<-predicted_values_leer_data1[,c("i_wm_volume")]
+slopes_WM_leer1<-predicted_values_leer_data1[,c("s_wm_volume")]
+
+##### leer_data2 ###########################################
+leer_data2$sex[leer_data2$sex == 0] <- "male"
+leer_data2$sex[leer_data2$sex == 1] <- "female"
+leer_data2$sex <- ordered(leer_data2$sex)
+
+
+#Models
+model_leer2_GM<-gamm4(formula = gm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = leer_data2,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+model_leer2_WM<-gamm4(formula = wm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = leer_data2,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+predicted_values_leer_data2 <- data.frame(subject_id=unique(leer_data2$subject_id),   
+                                         i_gm_volume=ranef(model_leer2_GM$mer)$subject_id[1][,1],
+                                         s_gm_volume=ranef(model_leer2_GM$mer)$subject_id[2][,1],
+                                         i_wm_volume=ranef(model_leer2_WM$mer)$subject_id[1][,1],
+                                         s_wm_volume=ranef(model_leer2_WM$mer)$subject_id[2][,1])
+
+#Check fit
+summary(model_leer2_GM$mer)
+summary(model_leer2_GM$gam)
+k.check(model_leer2_GM$gam)
+
+#Plot
+pred_leer2_GM <- get_predictions(model_leer2_GM$gam, cond = list(age_c = seq(min(leer_data2$age_c, na.rm = T),
+                                                                   max(leer_data2$age_c, na.rm = T),
+                                                                   length.out = nrow(leer_data2)), se = T))
+pred_leer2_GM = pred_leer2_GM %>% mutate(gm_volume = 1)
+
+pred_leer2_WM <- get_predictions(model_leer2_WM$gam, cond = list(age_c = seq(min(leer_data2$age_c, na.rm = T),
+                                                                   max(leer_data2$age_c, na.rm = T),
+                                                                   length.out = nrow(leer_data2)), se = T))
+pred_leer2_WM = pred_leer2_WM %>% mutate(wm_volume = 1)
+
+#Add real age
+mean_age <- mean(leer_data2$age, na.rm = TRUE)
+pred_leer2_GM<-pred_leer2_GM %>%
+  mutate(age_actual = age_c + mean_age)
+pred_leer2_WM<-pred_leer2_WM %>%
+  mutate(age_actual = age_c + mean_age)
+
+leer_sub2 <- leer_data2 %>%
+  dplyr::sample_frac(0.20)
+
+plot_leer2_GM<-ggplot(leer_data2, aes(x = age, y = gm_volume))+
+   geom_point(data = leer_sub2,color = "lightgreen", size = 0.3, alpha = 0.15)+
+   geom_line(data = leer_sub2,aes(x = age, y = gm_volume, group= subject_id), color = "lightgreen", alpha = 0.15)+
+   geom_ribbon(data = pred_leer2_GM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "green4")+
+   geom_line(data = pred_leer2_GM, aes(x = age_actual,y = fit), show.legend = F, colour = "darkgreen", linewidth = 1.5)+
+  labs(title = "leer_data2", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+plot_leer2_WM<-ggplot(leer_data2, aes(x = age, y = wm_volume))+
+   geom_point(data = leer_sub2,color = "lightpink", size = 0.3, alpha = 0.15)+
+   geom_line(data = leer_sub2,aes(x = age, y = wm_volume, group= subject_id), color = "lightpink", alpha = 0.15)+
+   geom_ribbon(data = pred_leer2_WM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "pink3")+
+   geom_line(data = pred_leer2_WM, aes(x = age_actual,y = fit), show.legend = F, colour = "pink4", linewidth = 1.5)+
+  labs(title = "leer_data2", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+#Correlations
+int_leer2<-cor(predicted_values_leer_data2[,c("i_gm_volume")],predicted_values_leer_data2[,c("i_wm_volume")])
+slo_leer2<-cor(predicted_values_leer_data2[,c("s_gm_volume")],predicted_values_leer_data2[,c("s_wm_volume")])
+iGM_sWM_leer2<-cor(predicted_values_leer_data2[,c("i_gm_volume")],predicted_values_leer_data2[,c("s_wm_volume")])
+iWM_sGM_leer2<-cor(predicted_values_leer_data2[,c("i_wm_volume")],predicted_values_leer_data2[,c("s_gm_volume")])
+
+intercepts_GM_leer2<-predicted_values_leer_data2[,c("i_gm_volume")]
+slopes_GM_leer2<-predicted_values_leer_data2[,c("s_gm_volume")]
+intercepts_WM_leer2<-predicted_values_leer_data2[,c("i_wm_volume")]
+slopes_WM_leer2<-predicted_values_leer_data2[,c("s_wm_volume")]
+
+##### leer_data3 ###########################################
+leer_data3$sex[leer_data3$sex == 0] <- "male"
+leer_data3$sex[leer_data3$sex == 1] <- "female"
+leer_data3$sex <- ordered(leer_data3$sex)
+
+
+#Models
+model_leer3_GM<-gamm4(formula = gm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = leer_data3,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+model_leer3_WM<-gamm4(formula = wm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = leer_data3,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+predicted_values_leer_data3 <- data.frame(subject_id=unique(leer_data3$subject_id),   
+                                         i_gm_volume=ranef(model_leer3_GM$mer)$subject_id[1][,1],
+                                         s_gm_volume=ranef(model_leer3_GM$mer)$subject_id[2][,1],
+                                         i_wm_volume=ranef(model_leer3_WM$mer)$subject_id[1][,1],
+                                         s_wm_volume=ranef(model_leer3_WM$mer)$subject_id[2][,1])
+
+#Check fit
+summary(model_leer3_GM$mer)
+summary(model_leer3_GM$gam)
+k.check(model_leer3_GM$gam)
+
+#Plot
+pred_leer3_GM <- get_predictions(model_leer3_GM$gam, cond = list(age_c = seq(min(leer_data3$age_c, na.rm = T),
+                                                                   max(leer_data3$age_c, na.rm = T),
+                                                                   length.out = nrow(leer_data3)), se = T))
+pred_leer3_GM = pred_leer3_GM %>% mutate(gm_volume = 1)
+
+pred_leer3_WM <- get_predictions(model_leer3_WM$gam, cond = list(age_c = seq(min(leer_data3$age_c, na.rm = T),
+                                                                   max(leer_data3$age_c, na.rm = T),
+                                                                   length.out = nrow(leer_data3)), se = T))
+pred_leer3_WM = pred_leer3_WM %>% mutate(wm_volume = 1)
+
+#Add real age
+mean_age <- mean(leer_data3$age, na.rm = TRUE)
+pred_leer3_GM<-pred_leer3_GM %>%
+  mutate(age_actual = age_c + mean_age)
+pred_leer3_WM<-pred_leer3_WM %>%
+  mutate(age_actual = age_c + mean_age)
+
+leer_sub3 <- leer_data3 %>%
+  dplyr::sample_frac(0.20)
+
+plot_leer3_GM<-ggplot(leer_data3, aes(x = age, y = gm_volume))+
+   geom_point(data = leer_sub3,color = "lightgreen", size = 0.3, alpha = 0.15)+
+   geom_line(data = leer_sub3,aes(x = age, y = gm_volume, group= subject_id), color = "lightgreen", alpha = 0.15)+
+   geom_ribbon(data = pred_leer3_GM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "green4")+
+   geom_line(data = pred_leer3_GM, aes(x = age_actual,y = fit), show.legend = F, colour = "darkgreen", linewidth = 1.5)+
+  labs(title = "leer_data3", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+plot_leer3_WM<-ggplot(leer_data3, aes(x = age, y = wm_volume))+
+   geom_point(data = leer_sub3,color = "lightpink", size = 0.3, alpha = 0.15)+
+   geom_line(data = leer_sub3,aes(x = age, y = wm_volume, group= subject_id), color = "lightpink", alpha = 0.15)+
+   geom_ribbon(data = pred_leer3_WM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "pink3")+
+   geom_line(data = pred_leer3_WM, aes(x = age_actual,y = fit), show.legend = F, colour = "pink4", linewidth = 1.5)+
+  labs(title = "leer_data3", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+#Correlations
+int_leer3<-cor(predicted_values_leer_data3[,c("i_gm_volume")],predicted_values_leer_data3[,c("i_wm_volume")])
+slo_leer3<-cor(predicted_values_leer_data3[,c("s_gm_volume")],predicted_values_leer_data3[,c("s_wm_volume")])
+iGM_sWM_leer3<-cor(predicted_values_leer_data3[,c("i_gm_volume")],predicted_values_leer_data3[,c("s_wm_volume")])
+iWM_sGM_leer3<-cor(predicted_values_leer_data3[,c("i_wm_volume")],predicted_values_leer_data3[,c("s_gm_volume")])
+
+intercepts_GM_leer3<-predicted_values_leer_data3[,c("i_gm_volume")]
+slopes_GM_leer3<-predicted_values_leer_data3[,c("s_gm_volume")]
+intercepts_WM_leer3<-predicted_values_leer_data3[,c("i_wm_volume")]
+slopes_WM_leer3<-predicted_values_leer_data3[,c("s_wm_volume")]
+
+```
+
+#Models for paint 
+We estimated gamm for the total grey matter volume and the white matter volume
+```{r, warning=FALSE, message=FALSE}
+set.seed(18)
+##### paint_data1 ###########################################
+paint_data1$sex[paint_data1$sex == 0] <- "male"
+paint_data1$sex[paint_data1$sex == 1] <- "female"
+paint_data1$sex <- ordered(paint_data1$sex)
+
+
+#Models
+model_paint1_GM<-gamm4(formula = gm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = paint_data1,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+model_paint1_WM<-gamm4(formula = wm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = paint_data1,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+predicted_values_paint_data1 <- data.frame(subject_id=unique(paint_data1$subject_id),    #table to record the predicted value for participant
+                                         i_gm_volume=ranef(model_paint1_GM$mer)$subject_id[1][,1],
+                                         s_gm_volume=ranef(model_paint1_GM$mer)$subject_id[2][,1],
+                                         i_wm_volume=ranef(model_paint1_WM$mer)$subject_id[1][,1],
+                                         s_wm_volume=ranef(model_paint1_WM$mer)$subject_id[2][,1])
+
+#Check fit
+summary(model_paint1_GM$mer)
+summary(model_paint1_GM$gam)
+k.check(model_paint1_GM$gam)
+
+#Plot
+pred_paint1_GM <- get_predictions(model_paint1_GM$gam, cond = list(age_c = seq(min(paint_data1$age_c, na.rm = T),
+                                                                   max(paint_data1$age_c, na.rm = T),
+                                                                   length.out = nrow(paint_data1)), se = T))
+pred_paint1_GM = pred_paint1_GM %>% mutate(gm_volume = 1)
+
+pred_paint1_WM <- get_predictions(model_paint1_WM$gam, cond = list(age_c = seq(min(paint_data1$age_c, na.rm = T),
+                                                                   max(paint_data1$age_c, na.rm = T),
+                                                                   length.out = nrow(paint_data1)), se = T))
+pred_paint1_WM = pred_paint1_WM %>% mutate(wm_volume = 1)
+
+#Add real age
+mean_age <- mean(paint_data1$age, na.rm = TRUE)
+pred_paint1_GM<-pred_paint1_GM %>%
+  mutate(age_actual = age_c + mean_age)
+pred_paint1_WM<-pred_paint1_WM %>%
+  mutate(age_actual = age_c + mean_age)
+
+paint_sub1 <- paint_data1 %>% 
+  dplyr::sample_frac(0.20)
+
+plot_paint1_GM<-ggplot(paint_data1, aes(x = age, y = gm_volume))+
+   geom_point(data = paint_sub1,color = "lightgreen", size = 0.3, alpha = 0.15)+
+   geom_line(data = paint_sub1,aes(x = age, y = gm_volume, group= subject_id), color = "lightgreen", alpha = 0.15)+
+   geom_ribbon(data = pred_paint1_GM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "green4")+
+   geom_line(data = pred_paint1_GM, aes(x = age_actual,y = fit), show.legend = F, colour = "darkgreen", linewidth = 1.5)+
+  labs(title = "paint_data1", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+plot_paint1_WM<-ggplot(paint_data1, aes(x = age, y = wm_volume))+
+   geom_point(data = paint_sub1,color = "lightpink", size = 0.3, alpha = 0.15)+
+   geom_line(data = paint_sub1,aes(x = age, y = wm_volume, group= subject_id), color = "lightpink", alpha = 0.15)+
+   geom_ribbon(data = pred_paint1_WM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "pink3")+
+   geom_line(data = pred_paint1_WM, aes(x = age_actual,y = fit), show.legend = F, colour = "pink4", linewidth = 1.5)+
+  labs(title = "paint_data1", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+#Correlations
+int_paint1<-cor(predicted_values_paint_data1[,c("i_gm_volume")],predicted_values_paint_data1[,c("i_wm_volume")])
+slo_paint1<-cor(predicted_values_paint_data1[,c("s_gm_volume")],predicted_values_paint_data1[,c("s_wm_volume")])
+iGM_sWM_paint1<-cor(predicted_values_paint_data1[,c("i_gm_volume")],predicted_values_paint_data1[,c("s_wm_volume")])
+iWM_sGM_paint1<-cor(predicted_values_paint_data1[,c("i_wm_volume")],predicted_values_paint_data1[,c("s_gm_volume")])
+
+intercepts_GM_paint1<-predicted_values_paint_data1[,c("i_gm_volume")]
+slopes_GM_paint1<-predicted_values_paint_data1[,c("s_gm_volume")]
+intercepts_WM_paint1<-predicted_values_paint_data1[,c("i_wm_volume")]
+slopes_WM_paint1<-predicted_values_paint_data1[,c("s_wm_volume")]
+
+##### paint_data2 ###########################################
+paint_data2$sex[paint_data2$sex == 0] <- "male"
+paint_data2$sex[paint_data2$sex == 1] <- "female"
+paint_data2$sex <- ordered(paint_data2$sex)
+
+
+#Models
+model_paint2_GM<-gamm4(formula = gm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = paint_data2,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+model_paint2_WM<-gamm4(formula = wm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = paint_data2,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+predicted_values_paint_data2 <- data.frame(subject_id=unique(paint_data2$subject_id),   
+                                         i_gm_volume=ranef(model_paint2_GM$mer)$subject_id[1][,1],
+                                         s_gm_volume=ranef(model_paint2_GM$mer)$subject_id[2][,1],
+                                         i_wm_volume=ranef(model_paint2_WM$mer)$subject_id[1][,1],
+                                         s_wm_volume=ranef(model_paint2_WM$mer)$subject_id[2][,1])
+
+#Check fit
+summary(model_paint2_GM$mer)
+summary(model_paint2_GM$gam)
+k.check(model_paint2_GM$gam)
+
+#Plot
+pred_paint2_GM <- get_predictions(model_paint2_GM$gam, cond = list(age_c = seq(min(paint_data2$age_c, na.rm = T),
+                                                                   max(paint_data2$age_c, na.rm = T),
+                                                                   length.out = nrow(paint_data2)), se = T))
+pred_paint2_GM = pred_paint2_GM %>% mutate(gm_volume = 1)
+
+pred_paint2_WM <- get_predictions(model_paint2_WM$gam, cond = list(age_c = seq(min(paint_data2$age_c, na.rm = T),
+                                                                   max(paint_data2$age_c, na.rm = T),
+                                                                   length.out = nrow(paint_data2)), se = T))
+pred_paint2_WM = pred_paint2_WM %>% mutate(wm_volume = 1)
+
+#Add real age
+mean_age <- mean(paint_data2$age, na.rm = TRUE)
+pred_paint2_GM<-pred_paint2_GM %>%
+  mutate(age_actual = age_c + mean_age)
+pred_paint2_WM<-pred_paint2_WM %>%
+  mutate(age_actual = age_c + mean_age)
+
+paint_sub2 <- paint_data2 %>% 
+  dplyr::sample_frac(0.20)
+
+plot_paint2_GM<-ggplot(paint_data2, aes(x = age, y = gm_volume))+
+   geom_point(data = paint_sub2,color = "lightgreen", size = 0.3, alpha = 0.15)+
+   geom_line(data = paint_sub2,aes(x = age, y = gm_volume, group= subject_id), color = "lightgreen", alpha = 0.15)+
+   geom_ribbon(data = pred_paint2_GM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "green4")+
+   geom_line(data = pred_paint2_GM, aes(x = age_actual,y = fit), show.legend = F, colour = "darkgreen", linewidth = 1.5)+
+  labs(title = "paint_data2", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+plot_paint2_WM<-ggplot(paint_data2, aes(x = age, y = wm_volume))+
+   geom_point(data = paint_sub2,color = "lightpink", size = 0.3, alpha = 0.15)+
+   geom_line(data = paint_sub2,aes(x = age, y = wm_volume, group= subject_id), color = "lightpink", alpha = 0.15)+
+   geom_ribbon(data = pred_paint2_WM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "pink3")+
+   geom_line(data = pred_paint2_WM, aes(x = age_actual,y = fit), show.legend = F, colour = "pink4", linewidth = 1.5)+
+  labs(title = "paint_data2", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+#Correlations
+int_paint2<-cor(predicted_values_paint_data2[,c("i_gm_volume")],predicted_values_paint_data2[,c("i_wm_volume")])
+slo_paint2<-cor(predicted_values_paint_data2[,c("s_gm_volume")],predicted_values_paint_data2[,c("s_wm_volume")])
+iGM_sWM_paint2<-cor(predicted_values_paint_data2[,c("i_gm_volume")],predicted_values_paint_data2[,c("s_wm_volume")])
+iWM_sGM_paint2<-cor(predicted_values_paint_data2[,c("i_wm_volume")],predicted_values_paint_data2[,c("s_gm_volume")])
+
+intercepts_GM_paint2<-predicted_values_paint_data2[,c("i_gm_volume")]
+slopes_GM_paint2<-predicted_values_paint_data2[,c("s_gm_volume")]
+intercepts_WM_paint2<-predicted_values_paint_data2[,c("i_wm_volume")]
+slopes_WM_paint2<-predicted_values_paint_data2[,c("s_wm_volume")]
+
+##### paint_data3 ###########################################
+paint_data3$sex[paint_data3$sex == 0] <- "male"
+paint_data3$sex[paint_data3$sex == 1] <- "female"
+paint_data3$sex <- ordered(paint_data3$sex)
+
+
+#Models
+model_paint3_GM<-gamm4(formula = gm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = paint_data3,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+model_paint3_WM<-gamm4(formula = wm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = paint_data3,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+predicted_values_paint_data3 <- data.frame(subject_id=unique(paint_data3$subject_id),   
+                                         i_gm_volume=ranef(model_paint3_GM$mer)$subject_id[1][,1],
+                                         s_gm_volume=ranef(model_paint3_GM$mer)$subject_id[2][,1],
+                                         i_wm_volume=ranef(model_paint3_WM$mer)$subject_id[1][,1],
+                                         s_wm_volume=ranef(model_paint3_WM$mer)$subject_id[2][,1])
+
+#Check fit
+summary(model_paint3_GM$mer)
+summary(model_paint3_GM$gam)
+k.check(model_paint3_GM$gam)
+
+#Plot
+pred_paint3_GM <- get_predictions(model_paint3_GM$gam, cond = list(age_c = seq(min(paint_data3$age_c, na.rm = T),
+                                                                   max(paint_data3$age_c, na.rm = T),
+                                                                   length.out = nrow(paint_data3)), se = T))
+pred_paint3_GM = pred_paint3_GM %>% mutate(gm_volume = 1)
+
+pred_paint3_WM <- get_predictions(model_paint3_WM$gam, cond = list(age_c = seq(min(paint_data3$age_c, na.rm = T),
+                                                                   max(paint_data3$age_c, na.rm = T),
+                                                                   length.out = nrow(paint_data3)), se = T))
+pred_paint3_WM = pred_paint3_WM %>% mutate(wm_volume = 1)
+
+#Add real age
+mean_age <- mean(paint_data3$age, na.rm = TRUE)
+pred_paint3_GM<-pred_paint3_GM %>%
+  mutate(age_actual = age_c + mean_age)
+pred_paint3_WM<-pred_paint3_WM %>%
+  mutate(age_actual = age_c + mean_age)
+
+paint_sub3 <- paint_data3 %>% 
+  dplyr::sample_frac(0.20)
+
+plot_paint3_GM<-ggplot(paint_data3, aes(x = age, y = gm_volume))+
+   geom_point(data = paint_sub3,color = "lightgreen", size = 0.3, alpha = 0.15)+
+   geom_line(data = paint_sub3,aes(x = age, y = gm_volume, group= subject_id), color = "lightgreen", alpha = 0.15)+
+   geom_ribbon(data = pred_paint3_GM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "green4")+
+   geom_line(data = pred_paint3_GM, aes(x = age_actual,y = fit), show.legend = F, colour = "darkgreen", linewidth = 1.5)+
+  labs(title = "paint_data3", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+plot_paint3_WM<-ggplot(paint_data3, aes(x = age, y = wm_volume))+
+   geom_point(data = paint_sub3,color = "lightpink", size = 0.3, alpha = 0.15)+
+   geom_line(data = paint_sub3,aes(x = age, y = wm_volume, group= subject_id), color = "lightpink", alpha = 0.15)+
+   geom_ribbon(data = pred_paint3_WM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "pink3")+
+   geom_line(data = pred_paint3_WM, aes(x = age_actual,y = fit), show.legend = F, colour = "pink4", linewidth = 1.5)+
+  labs(title = "paint_data3", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.x = element_blank(), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+#Correlations
+int_paint3<-cor(predicted_values_paint_data3[,c("i_gm_volume")],predicted_values_paint_data3[,c("i_wm_volume")])
+slo_paint3<-cor(predicted_values_paint_data3[,c("s_gm_volume")],predicted_values_paint_data3[,c("s_wm_volume")])
+iGM_sWM_paint3<-cor(predicted_values_paint_data3[,c("i_gm_volume")],predicted_values_paint_data3[,c("s_wm_volume")])
+iWM_sGM_paint3<-cor(predicted_values_paint_data3[,c("i_wm_volume")],predicted_values_paint_data3[,c("s_gm_volume")])
+
+intercepts_GM_paint3<-predicted_values_paint_data3[,c("i_gm_volume")]
+slopes_GM_paint3<-predicted_values_paint_data3[,c("s_gm_volume")]
+intercepts_WM_paint3<-predicted_values_paint_data3[,c("i_wm_volume")]
+slopes_WM_paint3<-predicted_values_paint_data3[,c("s_wm_volume")]
+
+```
+
+#Models for site4802 
+We estimated gamm for the total grey matter volume and the white matter volume
+```{r, warning=FALSE, message=FALSE}
+set.seed(18)
+##### site4802_data1 ###########################################
+site4802_data1$sex[site4802_data1$sex == 0] <- "male"
+site4802_data1$sex[site4802_data1$sex == 1] <- "female"
+site4802_data1$sex <- ordered(site4802_data1$sex)
+
+
+#Models
+model_site48021_GM<-gamm4(formula = gm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = site4802_data1,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+model_site48021_WM<-gamm4(formula = wm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = site4802_data1,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+predicted_values_site4802_data1 <- data.frame(subject_id=unique(site4802_data1$subject_id),    #table to record the predicted value for participant
+                                         i_gm_volume=ranef(model_site48021_GM$mer)$subject_id[1][,1],
+                                         s_gm_volume=ranef(model_site48021_GM$mer)$subject_id[2][,1],
+                                         i_wm_volume=ranef(model_site48021_WM$mer)$subject_id[1][,1],
+                                         s_wm_volume=ranef(model_site48021_WM$mer)$subject_id[2][,1])
+
+#Check fit
+summary(model_site48021_GM$mer)
+summary(model_site48021_GM$gam)
+k.check(model_site48021_GM$gam)
+
+#Plot
+pred_site48021_GM <- get_predictions(model_site48021_GM$gam, cond = list(age_c = seq(min(site4802_data1$age_c, na.rm = T),
+                                                                   max(site4802_data1$age_c, na.rm = T),
+                                                                   length.out = nrow(site4802_data1)), se = T))
+pred_site48021_GM = pred_site48021_GM %>% mutate(gm_volume = 1)
+
+pred_site48021_WM <- get_predictions(model_site48021_WM$gam, cond = list(age_c = seq(min(site4802_data1$age_c, na.rm = T),
+                                                                   max(site4802_data1$age_c, na.rm = T),
+                                                                   length.out = nrow(site4802_data1)), se = T))
+pred_site48021_WM = pred_site48021_WM %>% mutate(wm_volume = 1)
+
+#Add real age
+mean_age <- mean(site4802_data1$age, na.rm = TRUE)
+pred_site48021_GM<-pred_site48021_GM %>%
+  mutate(age_actual = age_c + mean_age)
+pred_site48021_WM<-pred_site48021_WM %>%
+  mutate(age_actual = age_c + mean_age)
+
+site4802_sub1 <- site4802_data1 %>% 
+  dplyr::sample_frac(0.20)
+
+plot_site48021_GM<-ggplot(site4802_data1, aes(x = age, y = gm_volume))+
+   geom_point(data = site4802_sub1,color = "lightgreen", size = 0.3, alpha = 0.15)+
+   geom_line(data = site4802_sub1,aes(x = age, y = gm_volume, group= subject_id), color = "lightgreen", alpha = 0.15)+
+   geom_ribbon(data = pred_site48021_GM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "green4")+
+   geom_line(data = pred_site48021_GM, aes(x = age_actual,y = fit), show.legend = F, colour = "darkgreen", linewidth = 1.5)+
+  labs(title = "site4802_data1", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18),axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+plot_site48021_WM<-ggplot(site4802_data1, aes(x = age, y = wm_volume))+
+   geom_point(data = site4802_sub1,color = "lightpink", size = 0.3, alpha = 0.15)+
+   geom_line(data = site4802_sub1,aes(x = age, y = wm_volume, group= subject_id), color = "lightpink", alpha = 0.15)+
+   geom_ribbon(data = pred_site48021_WM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "pink3")+
+   geom_line(data = pred_site48021_WM, aes(x = age_actual,y = fit), show.legend = F, colour = "pink4", linewidth = 1.5)+
+  labs(title = "site4802_data1", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+#Correlations
+int_site48021<-cor(predicted_values_site4802_data1[,c("i_gm_volume")],predicted_values_site4802_data1[,c("i_wm_volume")])
+slo_site48021<-cor(predicted_values_site4802_data1[,c("s_gm_volume")],predicted_values_site4802_data1[,c("s_wm_volume")])
+iGM_sWM_site48021<-cor(predicted_values_site4802_data1[,c("i_gm_volume")],predicted_values_site4802_data1[,c("s_wm_volume")])
+iWM_sGM_site48021<-cor(predicted_values_site4802_data1[,c("i_wm_volume")],predicted_values_site4802_data1[,c("s_gm_volume")])
+
+intercepts_GM_site48021<-predicted_values_site4802_data1[,c("i_gm_volume")]
+slopes_GM_site48021<-predicted_values_site4802_data1[,c("s_gm_volume")]
+intercepts_WM_site48021<-predicted_values_site4802_data1[,c("i_wm_volume")]
+slopes_WM_site48021<-predicted_values_site4802_data1[,c("s_wm_volume")]
+
+##### site4802_data2 ###########################################
+site4802_data2$sex[site4802_data2$sex == 0] <- "male"
+site4802_data2$sex[site4802_data2$sex == 1] <- "female"
+site4802_data2$sex <- ordered(site4802_data2$sex)
+
+
+#Models
+model_site48022_GM<-gamm4(formula = gm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = site4802_data2,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+model_site48022_WM<-gamm4(formula = wm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = site4802_data2,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+predicted_values_site4802_data2 <- data.frame(subject_id=unique(site4802_data2$subject_id),   
+                                         i_gm_volume=ranef(model_site48022_GM$mer)$subject_id[1][,1],
+                                         s_gm_volume=ranef(model_site48022_GM$mer)$subject_id[2][,1],
+                                         i_wm_volume=ranef(model_site48022_WM$mer)$subject_id[1][,1],
+                                         s_wm_volume=ranef(model_site48022_WM$mer)$subject_id[2][,1])
+
+#Check fit
+summary(model_site48022_GM$mer)
+summary(model_site48022_GM$gam)
+k.check(model_site48022_GM$gam)
+
+#Plot
+pred_site48022_GM <- get_predictions(model_site48022_GM$gam, cond = list(age_c = seq(min(site4802_data2$age_c, na.rm = T),
+                                                                   max(site4802_data2$age_c, na.rm = T),
+                                                                   length.out = nrow(site4802_data2)), se = T))
+pred_site48022_GM = pred_site48022_GM %>% mutate(gm_volume = 1)
+
+pred_site48022_WM <- get_predictions(model_site48022_WM$gam, cond = list(age_c = seq(min(site4802_data2$age_c, na.rm = T),
+                                                                   max(site4802_data2$age_c, na.rm = T),
+                                                                   length.out = nrow(site4802_data2)), se = T))
+pred_site48022_WM = pred_site48022_WM %>% mutate(wm_volume = 1)
+
+#Add real age
+mean_age <- mean(site4802_data2$age, na.rm = TRUE)
+pred_site48022_GM<-pred_site48022_GM %>%
+  mutate(age_actual = age_c + mean_age)
+pred_site48022_WM<-pred_site48022_WM %>%
+  mutate(age_actual = age_c + mean_age)
+
+site4802_sub2 <- site4802_data2 %>% 
+  dplyr::sample_frac(0.20)
+
+plot_site48022_GM<-ggplot(site4802_data2, aes(x = age, y = gm_volume))+
+   geom_point(data = site4802_sub2,color = "lightgreen", size = 0.3, alpha = 0.15)+
+   geom_line(data = site4802_sub2,aes(x = age, y = gm_volume, group= subject_id), color = "lightgreen", alpha = 0.15)+
+   geom_ribbon(data = pred_site48022_GM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "green4")+
+   geom_line(data = pred_site48022_GM, aes(x = age_actual,y = fit), show.legend = F, colour = "darkgreen", linewidth = 1.5)+
+  labs(title = "site4802_data2", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+plot_site48022_WM<-ggplot(site4802_data2, aes(x = age, y = wm_volume))+
+   geom_point(data = site4802_sub2,color = "lightpink", size = 0.3, alpha = 0.15)+
+   geom_line(data = site4802_sub2,aes(x = age, y = wm_volume, group= subject_id), color = "lightpink", alpha = 0.15)+
+   geom_ribbon(data = pred_site48022_WM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "pink3")+
+   geom_line(data = pred_site48022_WM, aes(x = age_actual,y = fit), show.legend = F, colour = "pink4", linewidth = 1.5)+
+  labs(title = "site4802_data2", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+#Correlations
+int_site48022<-cor(predicted_values_site4802_data2[,c("i_gm_volume")],predicted_values_site4802_data2[,c("i_wm_volume")])
+slo_site48022<-cor(predicted_values_site4802_data2[,c("s_gm_volume")],predicted_values_site4802_data2[,c("s_wm_volume")])
+iGM_sWM_site48022<-cor(predicted_values_site4802_data2[,c("i_gm_volume")],predicted_values_site4802_data2[,c("s_wm_volume")])
+iWM_sGM_site48022<-cor(predicted_values_site4802_data2[,c("i_wm_volume")],predicted_values_site4802_data2[,c("s_gm_volume")])
+
+intercepts_GM_site48022<-predicted_values_site4802_data2[,c("i_gm_volume")]
+slopes_GM_site48022<-predicted_values_site4802_data2[,c("s_gm_volume")]
+intercepts_WM_site48022<-predicted_values_site4802_data2[,c("i_wm_volume")]
+slopes_WM_site48022<-predicted_values_site4802_data2[,c("s_wm_volume")]
+
+
+##### site4802_data3 ###########################################
+site4802_data3$sex[site4802_data3$sex == 0] <- "male"
+site4802_data3$sex[site4802_data3$sex == 1] <- "female"
+site4802_data3$sex <- ordered(site4802_data3$sex)
+
+
+#Models
+model_site48023_GM<-gamm4(formula = gm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = site4802_data3,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+model_site48023_WM<-gamm4(formula = wm_volume ~ s(age_c, bs='tp', k=7) + s(age_c, by=sex, bs='tp', k=7) + sex,
+                      random = ~ (1 + age_c | subject_id),
+                      data = site4802_data3,
+                      REML=TRUE,
+                      control = lme4::lmerControl(optCtrl = list(maxfun = 10000)))
+
+predicted_values_site4802_data3 <- data.frame(subject_id=unique(site4802_data3$subject_id),   
+                                         i_gm_volume=ranef(model_site48023_GM$mer)$subject_id[1][,1],
+                                         s_gm_volume=ranef(model_site48023_GM$mer)$subject_id[2][,1],
+                                         i_wm_volume=ranef(model_site48023_WM$mer)$subject_id[1][,1],
+                                         s_wm_volume=ranef(model_site48023_WM$mer)$subject_id[2][,1])
+
+#Check fit
+summary(model_site48023_GM$mer)
+summary(model_site48023_GM$gam)
+k.check(model_site48023_GM$gam)
+
+#Plot
+pred_site48023_GM <- get_predictions(model_site48023_GM$gam, cond = list(age_c = seq(min(site4802_data3$age_c, na.rm = T),
+                                                                   max(site4802_data3$age_c, na.rm = T),
+                                                                   length.out = nrow(site4802_data3)), se = T))
+pred_site48023_GM = pred_site48023_GM %>% mutate(gm_volume = 1)
+
+pred_site48023_WM <- get_predictions(model_site48023_WM$gam, cond = list(age_c = seq(min(site4802_data3$age_c, na.rm = T),
+                                                                   max(site4802_data3$age_c, na.rm = T),
+                                                                   length.out = nrow(site4802_data3)), se = T))
+pred_site48023_WM = pred_site48023_WM %>% mutate(wm_volume = 1)
+
+#Add real age
+mean_age <- mean(site4802_data3$age, na.rm = TRUE)
+pred_site48023_GM<-pred_site48023_GM %>%
+  mutate(age_actual = age_c + mean_age)
+pred_site48023_WM<-pred_site48023_WM %>%
+  mutate(age_actual = age_c + mean_age)
+
+site4802_sub3 <- site4802_data3 %>% 
+  dplyr::sample_frac(0.20)
+
+plot_site48023_GM<-ggplot(site4802_data3, aes(x = age, y = gm_volume))+
+   geom_point(data = site4802_sub3,color = "lightgreen", size = 0.3, alpha = 0.15)+
+   geom_line(data = site4802_sub3,aes(x = age, y = gm_volume, group= subject_id), color = "lightgreen", alpha = 0.15)+
+   geom_ribbon(data = pred_site48023_GM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "green4")+
+   geom_line(data = pred_site48023_GM, aes(x = age_actual,y = fit), show.legend = F, colour = "darkgreen", linewidth = 1.5)+
+  labs(title = "site4802_data3", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+plot_site48023_WM<-ggplot(site4802_data3, aes(x = age, y = wm_volume))+
+   geom_point(data = site4802_sub3,color = "lightpink", size = 0.3, alpha = 0.15)+
+   geom_line(data = site4802_sub3,aes(x = age, y = wm_volume, group= subject_id), color = "lightpink", alpha = 0.15)+
+   geom_ribbon(data = pred_site48023_WM, alpha = .4, aes(x = age_actual, ymin = fit - CI, ymax = fit + CI), show.legend = F, fill = "pink3")+
+   geom_line(data = pred_site48023_WM, aes(x = age_actual,y = fit), show.legend = F, colour = "pink4", linewidth = 1.5)+
+  labs(title = "site4802_data3", x = "Age")+
+  theme(axis.line = element_line(colour = "black"),panel.grid.major = element_blank(), panel.grid.minor = element_blank(),panel.background = element_rect(fill = "white"))+
+  theme(axis.text=element_text(size=14),axis.title=element_text(size=18), axis.title.y = element_blank(),plot.title = element_text(face="bold",size =20,hjust=0.5)) +
+  scale_x_continuous(name="Age",breaks=(seq(7,22,1))) +
+  scale_y_continuous(labels = scales::comma)
+
+#Correlations
+int_site48023<-cor(predicted_values_site4802_data3[,c("i_gm_volume")],predicted_values_site4802_data3[,c("i_wm_volume")])
+slo_site48023<-cor(predicted_values_site4802_data3[,c("s_gm_volume")],predicted_values_site4802_data3[,c("s_wm_volume")])
+iGM_sWM_site48023<-cor(predicted_values_site4802_data3[,c("i_gm_volume")],predicted_values_site4802_data3[,c("s_wm_volume")])
+iWM_sGM_site48023<-cor(predicted_values_site4802_data3[,c("i_wm_volume")],predicted_values_site4802_data3[,c("s_gm_volume")])
+
+intercepts_GM_site48023<-predicted_values_site4802_data3[,c("i_gm_volume")]
+slopes_GM_site48023<-predicted_values_site4802_data3[,c("s_gm_volume")]
+intercepts_WM_site48023<-predicted_values_site4802_data3[,c("i_wm_volume")]
+slopes_WM_site48023<-predicted_values_site4802_data3[,c("s_wm_volume")]
+
+```
+
+#Plots 
+```{r, warning=FALSE, message=FALSE}
+setwd("~/Projects/Simulation_long/Figures")
+
+#Trajectories
+plot_trajectory_GM <- ggarrange(plot_OSA1_GM,plot_OSA2_GM,plot_OSA3_GM,plot_dpn1_GM,plot_dpn2_GM,plot_dpn3_GM,plot_leer1_GM,plot_leer2_GM,plot_leer3_GM,plot_paint1_GM,plot_paint2_GM,plot_paint3_GM,plot_site48021_GM,plot_site48022_GM,plot_site48023_GM,
+                    ncol=3, nrow=5)
+ggsave("plot_trajectory_GM.tiff", height=600, width=500, units='mm', dpi=600)
+
+plot_trajectory_WM <- ggarrange(plot_OSA1_WM,plot_OSA2_WM,plot_OSA3_WM,plot_dpn1_WM,plot_dpn2_WM,plot_dpn3_WM,plot_leer1_WM,plot_leer2_WM,plot_leer3_WM,plot_paint1_WM,plot_paint2_WM,plot_paint3_WM,plot_site48021_WM,plot_site48022_WM,plot_site48023_WM,
+                    ncol=3, nrow=5)
+ggsave("plot_trajectory_WM.tiff", height=600, width=500, units='mm', dpi=600)
+
+#Correlations intercepts
+intercepts <- data.frame(cbind(intercepts_GM_OSA1,intercepts_GM_OSA2,intercepts_GM_OSA3,intercepts_GM_dpn1,intercepts_GM_dpn2,intercepts_GM_dpn3,intercepts_GM_leer1,intercepts_GM_leer2,intercepts_GM_leer3,intercepts_GM_paint1,intercepts_GM_paint2,intercepts_GM_paint3,intercepts_GM_site48021,intercepts_GM_site48022,intercepts_GM_site48023,intercepts_WM_OSA1,intercepts_WM_OSA2,intercepts_WM_OSA3,intercepts_WM_dpn1,intercepts_WM_dpn2,intercepts_WM_dpn3,intercepts_WM_leer1,intercepts_WM_leer2,intercepts_WM_leer3,intercepts_WM_paint1,intercepts_WM_paint2,intercepts_WM_paint3,intercepts_WM_site48021,intercepts_WM_site48022,intercepts_WM_site48023))
+cor_int <- cor(intercepts, use = "complete.obs")
+cor_int <- cor_int[1:15,16:30]
+
+#add NA
+cor_int_NA <- matrix(ncol = 15, nrow = 15)
+colnames(cor_int_NA) <- colnames(cor_int)
+row.names(cor_int_NA) <- row.names(cor_int)
+for(i in seq(from=1, to=ncol(cor_int), by=3)){
+  cor_int_NA[c(i:(i+2)),c(i:(i+2))]<-cor_int[c(i:(i+2)),c(i:(i+2))]
+}
+
+#FDR correction
+p.mat <- cor.mtest(intercepts)
+p.mat <- p.mat[["p"]]
+p.mat <- p.mat[1:15,16:30]
+q.mat <- p.mat
+q.mat[,] <- p.adjust(q.mat[,],method = "fdr")
+
+q.mat_NA <- matrix(ncol = 15, nrow = 15)
+colnames(q.mat_NA) <- colnames(q.mat)
+row.names(q.mat_NA) <- row.names(q.mat)
+for(i in seq(from=1, to=ncol(q.mat), by=3)){
+  q.mat_NA[c(i:(i+2)),c(i:(i+2))]<-q.mat[c(i:(i+2)),c(i:(i+2))]
+}
+
+colnames(cor_int_NA)<- c("dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1 ","dataset 2","dataset 3")
+rownames(cor_int_NA)<- c("dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1 ","dataset 2","dataset 3")
+
+setwd("~/Projects/Simulation_long/Figures")
+tiff("cor_int.tiff", res=600, height=250, width=250, units='mm')
+col<- colorRampPalette(c("blue", "white", "red"))(20)
+corrplot(cor_int_NA,method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA, sig.level = c(0.001, 0.01, 0.05),na.label = " ",
+         tl.cex = 1.2, pch.cex = 0.9, insig = "label_sig", pch.col = "grey10")
+
+segments(x0 = 0.5, y0 = 15.5, x1 = 3.5, y1 = 15.5, lwd=3)  #up
+segments(x0 = 0.5, y0 = 12.5, x1 = 3.5, y1 = 12.5, lwd=3)  #bottom
+segments(x0 = 0.5, y0 = 15.5, x1 = 0.5, y1 = 12.5, lwd=3)  #left
+segments(x0 = 3.5, y0 = 15.5, x1 = 3.5, y1 = 12.5, lwd=3)  #right
+
+segments(x0 = 3.5, y0 = 12.5, x1 = 6.5, y1 = 12.5, lwd=3)  
+segments(x0 = 3.5, y0 = 9.5, x1 = 6.5, y1 = 9.5, lwd=3)  
+segments(x0 = 3.5, y0 = 12.5, x1 = 3.5, y1 = 9.5, lwd=3)  
+segments(x0 = 6.5, y0 = 12.5, x1 = 6.5, y1 = 9.5, lwd=3) 
+
+segments(x0 = 6.5, y0 = 9.5, x1 = 9.5, y1 = 9.5, lwd=3)  
+segments(x0 = 6.5, y0 = 6.5, x1 = 9.5, y1 = 6.5, lwd=3)  
+segments(x0 = 6.5, y0 = 9.5, x1 = 6.5, y1 = 6.5, lwd=3)  
+segments(x0 = 9.5, y0 = 9.5, x1 = 9.5, y1 = 6.5, lwd=3) 
+
+segments(x0 = 9.5, y0 = 6.5, x1 = 12.5, y1 = 6.5, lwd=3)  
+segments(x0 = 9.5, y0 = 3.5, x1 = 12.5, y1 = 3.5, lwd=3)  
+segments(x0 = 9.5, y0 = 6.5, x1 = 9.5, y1 = 3.5, lwd=3)  
+segments(x0 = 12.5, y0 = 6.5, x1 = 12.5, y1 = 3.5, lwd=3) 
+
+segments(x0 = 12.5, y0 = 3.5, x1 = 15.5, y1 = 3.5, lwd=3)  
+segments(x0 = 12.5, y0 = 0.5, x1 = 15.5, y1 = 0.5, lwd=3)  
+segments(x0 = 12.5, y0 = 3.5, x1 = 12.5, y1 = 0.5, lwd=3)  
+segments(x0 = 15.5, y0 = 3.5, x1 = 15.5, y1 = 0.5, lwd=3) 
+
+dev.off()
+
+#c(int_OSA1,int_OSA2,int_OSA3,int_dpn1,int_dpn2,int_dpn3,int_leer1,int_leer2,int_leer3,int_paint1,int_paint2,int_paint3,int_site48021,int_site48022,int_site48023)
+
+#By dataset
+tiff("cor_int_OSA.tiff", res=600, height=250, width=250, units='mm')
+col<- colorRampPalette(c("blue", "white", "red"))(20)
+corrplot(cor_int_NA[c(1:3),c(1:3)],method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA[c(1:3),c(1:3)], sig.level = c(0.001, 0.01, 0.05),na.label = " ",
+         tl.cex = 2, pch.cex = 3, insig = "label_sig", pch.col = "grey10")
+dev.off()
+
+tiff("cor_int_dpn.tiff", res=600, height=250, width=250, units='mm')
+col<- colorRampPalette(c("blue", "white", "red"))(20)
+corrplot(cor_int_NA[c(4:6),c(4:6)],method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA[c(4:6),c(4:6)], sig.level = c(0.001, 0.01, 0.05),na.label = " ",
+         tl.cex = 2, pch.cex = 3, insig = "label_sig", pch.col = "grey10")
+dev.off()
+
+tiff("cor_int_leer.tiff", res=600, height=250, width=250, units='mm')
+col<- colorRampPalette(c("blue", "white", "red"))(20)
+corrplot(cor_int_NA[c(7:9),c(7:9)],method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA[c(7:9),c(7:9)], sig.level = c(0.001, 0.01, 0.05),na.label = " ",
+         tl.cex = 2, pch.cex = 3, insig = "label_sig", pch.col = "grey10")
+dev.off()
+
+tiff("cor_int_paint.tiff", res=600, height=250, width=250, units='mm')
+col<- colorRampPalette(c("blue", "white", "red"))(20)
+corrplot(cor_int_NA[c(10:12),c(10:12)],method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA[c(10:12),c(10:12)], sig.level = c(0.001, 0.01, 0.05),na.label = " ",
+         tl.cex = 2, pch.cex = 3, insig = "label_sig", pch.col = "grey10")
+dev.off()
+
+tiff("cor_int_site4802.tiff", res=600, height=250, width=250, units='mm')
+col<- colorRampPalette(c("blue", "white", "red"))(20)
+corrplot(cor_int_NA[c(13:15),c(13:15)],method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA[c(13:15),c(13:15)], sig.level = c(0.001, 0.01, 0.05),na.label = " ",
+         tl.cex = 2, pch.cex = 3, insig = "label_sig", pch.col = "grey10")
+dev.off()
+
+#Correlations slopes
+slopes <- data.frame(cbind(slopes_GM_OSA1,slopes_GM_OSA2,slopes_GM_OSA3,slopes_GM_dpn1,slopes_GM_dpn2,slopes_GM_dpn3,slopes_GM_leer1,slopes_GM_leer2,slopes_GM_leer3,slopes_GM_paint1,slopes_GM_paint2,slopes_GM_paint3,slopes_GM_site48021,slopes_GM_site48022,slopes_GM_site48023,slopes_WM_OSA1,slopes_WM_OSA2,slopes_WM_OSA3,slopes_WM_dpn1,slopes_WM_dpn2,slopes_WM_dpn3,slopes_WM_leer1,slopes_WM_leer2,slopes_WM_leer3,slopes_WM_paint1,slopes_WM_paint2,slopes_WM_paint3,slopes_WM_site48021,slopes_WM_site48022,slopes_WM_site48023))
+cor_slo <- cor(slopes, use = "complete.obs")
+cor_slo <- cor_slo[1:15,16:30]
+
+#add NA
+cor_slo_NA <- matrix(ncol = 15, nrow = 15)
+colnames(cor_slo_NA) <- colnames(cor_slo)
+row.names(cor_slo_NA) <- row.names(cor_slo)
+for(i in seq(from=1, to=ncol(cor_slo), by=3)){
+  cor_slo_NA[c(i:(i+2)),c(i:(i+2))]<-cor_slo[c(i:(i+2)),c(i:(i+2))]
+}
+
+p.mat <- cor.mtest(slopes)
+p.mat <- p.mat[["p"]]
+p.mat <- p.mat[1:15,16:30]
+q.mat <- p.mat
+q.mat[,] <- p.adjust(q.mat[,],method = "fdr")
+
+q.mat_NA <- matrix(ncol = 15, nrow = 15)
+colnames(q.mat_NA) <- colnames(q.mat)
+row.names(q.mat_NA) <- row.names(q.mat)
+for(i in seq(from=1, to=ncol(q.mat), by=3)){
+  q.mat_NA[c(i:(i+2)),c(i:(i+2))]<-q.mat[c(i:(i+2)),c(i:(i+2))]
+}
+
+
+colnames(cor_slo_NA)<- c("dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1 ","dataset 2","dataset 3")
+rownames(cor_slo_NA)<- c("dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1 ","dataset 2","dataset 3")
+
+setwd("~/Projects/Simulation_long/Figures")
+tiff("cor_slo.tiff", res=600, height=250, width=250, units='mm')
+col<- colorRampPalette(c("darkgreen", "white", "darkorange"))(20)
+corrplot(cor_slo_NA,method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA, sig.level = c(0.001, 0.01, 0.05), na.label = " ", 
+         tl.cex = 1.2, pch.cex = 0.9, insig = "label_sig", pch.col = "grey10")
+
+segments(x0 = 0.5, y0 = 15.5, x1 = 3.5, y1 = 15.5, lwd=3)  #up
+segments(x0 = 0.5, y0 = 12.5, x1 = 3.5, y1 = 12.5, lwd=3)  #bottom
+segments(x0 = 0.5, y0 = 15.5, x1 = 0.5, y1 = 12.5, lwd=3)  #left
+segments(x0 = 3.5, y0 = 15.5, x1 = 3.5, y1 = 12.5, lwd=3)  #right
+
+segments(x0 = 3.5, y0 = 12.5, x1 = 6.5, y1 = 12.5, lwd=3)  
+segments(x0 = 3.5, y0 = 9.5, x1 = 6.5, y1 = 9.5, lwd=3)  
+segments(x0 = 3.5, y0 = 12.5, x1 = 3.5, y1 = 9.5, lwd=3)  
+segments(x0 = 6.5, y0 = 12.5, x1 = 6.5, y1 = 9.5, lwd=3) 
+
+segments(x0 = 6.5, y0 = 9.5, x1 = 9.5, y1 = 9.5, lwd=3)  
+segments(x0 = 6.5, y0 = 6.5, x1 = 9.5, y1 = 6.5, lwd=3)  
+segments(x0 = 6.5, y0 = 9.5, x1 = 6.5, y1 = 6.5, lwd=3)  
+segments(x0 = 9.5, y0 = 9.5, x1 = 9.5, y1 = 6.5, lwd=3) 
+
+segments(x0 = 9.5, y0 = 6.5, x1 = 12.5, y1 = 6.5, lwd=3)  
+segments(x0 = 9.5, y0 = 3.5, x1 = 12.5, y1 = 3.5, lwd=3)  
+segments(x0 = 9.5, y0 = 6.5, x1 = 9.5, y1 = 3.5, lwd=3)  
+segments(x0 = 12.5, y0 = 6.5, x1 = 12.5, y1 = 3.5, lwd=3) 
+
+segments(x0 = 12.5, y0 = 3.5, x1 = 15.5, y1 = 3.5, lwd=3)  
+segments(x0 = 12.5, y0 = 0.5, x1 = 15.5, y1 = 0.5, lwd=3)  
+segments(x0 = 12.5, y0 = 3.5, x1 = 12.5, y1 = 0.5, lwd=3)  
+segments(x0 = 15.5, y0 = 3.5, x1 = 15.5, y1 = 0.5, lwd=3) 
+
+dev.off()
+
+#c(slo_OSA1,slo_OSA2,slo_OSA3,slo_dpn1,slo_dpn2,slo_dpn3,slo_leer1,slo_leer2,slo_leer3,slo_paint1,slo_paint2,slo_paint3,slo_site48021,slo_site48022,slo_site48023)
+
+#By dataset
+tiff("cor_slo_OSA.tiff", res=600, height=250, width=250, units='mm')
+col<- colorRampPalette(c("darkgreen", "white", "darkorange"))(20)
+corrplot(cor_slo_NA[c(1:3),c(1:3)],method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA[c(1:3),c(1:3)], sig.level = c(0.001, 0.01, 0.05),na.label = " ",
+         tl.cex = 2, pch.cex = 3, insig = "label_sig", pch.col = "grey10")
+dev.off()
+
+tiff("cor_slo_dpn.tiff", res=600, height=250, width=250, units='mm')
+corrplot(cor_slo_NA[c(4:6),c(4:6)],method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA[c(4:6),c(4:6)], sig.level = c(0.001, 0.01, 0.05),na.label = " ",
+         tl.cex = 2, pch.cex = 3, insig = "label_sig", pch.col = "grey10")
+dev.off()
+
+tiff("cor_slo_leer.tiff", res=600, height=250, width=250, units='mm')
+corrplot(cor_slo_NA[c(7:9),c(7:9)],method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA[c(7:9),c(7:9)], sig.level = c(0.001, 0.01, 0.05),na.label = " ",
+         tl.cex = 1.2, pch.cex = 3, insig = "label_sig", pch.col = "grey10")
+dev.off()
+
+tiff("cor_slo_paint.tiff", res=600, height=250, width=250, units='mm')
+corrplot(cor_slo_NA[c(10:12),c(10:12)],method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA[c(10:12),c(10:12)], sig.level = c(0.001, 0.01, 0.05),na.label = " ",
+         tl.cex = 2, pch.cex = 3, insig = "label_sig", pch.col = "grey10")
+dev.off()
+
+tiff("cor_slo_site4802.tiff", res=600, height=250, width=250, units='mm')
+corrplot(cor_slo_NA[c(13:15),c(13:15)],method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA[c(13:15),c(13:15)], sig.level = c(0.001, 0.01, 0.05),na.label = " ",
+         tl.cex = 2, pch.cex = 3, insig = "label_sig", pch.col = "grey10")
+dev.off()
+
+#Correlations intercepts GM slopes WM
+int_GM_slo_WM <- data.frame(cbind(intercepts_GM_OSA1,intercepts_GM_OSA2,intercepts_GM_OSA3,intercepts_GM_dpn1,intercepts_GM_dpn2,intercepts_GM_dpn3,intercepts_GM_leer1,intercepts_GM_leer2,intercepts_GM_leer3,intercepts_GM_paint1,intercepts_GM_paint2,intercepts_GM_paint3,intercepts_GM_site48021,intercepts_GM_site48022,intercepts_GM_site48023,slopes_WM_OSA1,slopes_WM_OSA2,slopes_WM_OSA3,slopes_WM_dpn1,slopes_WM_dpn2,slopes_WM_dpn3,slopes_WM_leer1,slopes_WM_leer2,slopes_WM_leer3,slopes_WM_paint1,slopes_WM_paint2,slopes_WM_paint3,slopes_WM_site48021,slopes_WM_site48022,slopes_WM_site48023))
+cor_int_GM_slo_WM <- cor(int_GM_slo_WM, use = "complete.obs")
+cor_int_GM_slo_WM <- cor_int_GM_slo_WM[1:15,16:30]
+
+#add NA
+cor_int_GM_slo_WM_NA <- matrix(ncol = 15, nrow = 15)
+colnames(cor_int_GM_slo_WM_NA) <- colnames(cor_int_GM_slo_WM)
+row.names(cor_int_GM_slo_WM_NA) <- row.names(cor_int_GM_slo_WM)
+for(i in seq(from=1, to=ncol(cor_int_GM_slo_WM), by=3)){
+  cor_int_GM_slo_WM_NA[c(i:(i+2)),c(i:(i+2))]<-cor_int_GM_slo_WM[c(i:(i+2)),c(i:(i+2))]
+}
+
+p.mat <- cor.mtest(int_GM_slo_WM)
+p.mat <- p.mat[["p"]]
+p.mat <- p.mat[1:15,16:30]
+q.mat <- p.mat
+q.mat[,] <- p.adjust(q.mat[,],method = "fdr")
+
+q.mat_NA <- matrix(ncol = 15, nrow = 15)
+colnames(q.mat_NA) <- colnames(q.mat)
+row.names(q.mat_NA) <- row.names(q.mat)
+for(i in seq(from=1, to=ncol(q.mat), by=3)){
+  q.mat_NA[c(i:(i+2)),c(i:(i+2))]<-q.mat[c(i:(i+2)),c(i:(i+2))]
+}
+
+colnames(cor_int_GM_slo_WM_NA)<- c("dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1 ","dataset 2","dataset 3")
+rownames(cor_int_GM_slo_WM_NA)<- c("dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1 ","dataset 2","dataset 3")
+
+setwd("~/Projects/Simulation_long/Figures")
+tiff("cor_int_GM_slo_WM.tiff", res=600, height=250, width=250, units='mm')
+col<- colorRampPalette(c("purple", "white", "red3"))(20)
+corrplot(cor_int_GM_slo_WM_NA,method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA, sig.level = c(0.001, 0.01, 0.05), na.label = " ",
+         tl.cex = 1.2, pch.cex = 0.9, insig = "label_sig", pch.col = "grey10")
+
+segments(x0 = 0.5, y0 = 15.5, x1 = 3.5, y1 = 15.5, lwd=3)  #up
+segments(x0 = 0.5, y0 = 12.5, x1 = 3.5, y1 = 12.5, lwd=3)  #bottom
+segments(x0 = 0.5, y0 = 15.5, x1 = 0.5, y1 = 12.5, lwd=3)  #left
+segments(x0 = 3.5, y0 = 15.5, x1 = 3.5, y1 = 12.5, lwd=3)  #right
+
+segments(x0 = 3.5, y0 = 12.5, x1 = 6.5, y1 = 12.5, lwd=3)  
+segments(x0 = 3.5, y0 = 9.5, x1 = 6.5, y1 = 9.5, lwd=3)  
+segments(x0 = 3.5, y0 = 12.5, x1 = 3.5, y1 = 9.5, lwd=3)  
+segments(x0 = 6.5, y0 = 12.5, x1 = 6.5, y1 = 9.5, lwd=3) 
+
+segments(x0 = 6.5, y0 = 9.5, x1 = 9.5, y1 = 9.5, lwd=3)  
+segments(x0 = 6.5, y0 = 6.5, x1 = 9.5, y1 = 6.5, lwd=3)  
+segments(x0 = 6.5, y0 = 9.5, x1 = 6.5, y1 = 6.5, lwd=3)  
+segments(x0 = 9.5, y0 = 9.5, x1 = 9.5, y1 = 6.5, lwd=3) 
+
+segments(x0 = 9.5, y0 = 6.5, x1 = 12.5, y1 = 6.5, lwd=3)  
+segments(x0 = 9.5, y0 = 3.5, x1 = 12.5, y1 = 3.5, lwd=3)  
+segments(x0 = 9.5, y0 = 6.5, x1 = 9.5, y1 = 3.5, lwd=3)  
+segments(x0 = 12.5, y0 = 6.5, x1 = 12.5, y1 = 3.5, lwd=3) 
+
+segments(x0 = 12.5, y0 = 3.5, x1 = 15.5, y1 = 3.5, lwd=3)  
+segments(x0 = 12.5, y0 = 0.5, x1 = 15.5, y1 = 0.5, lwd=3)  
+segments(x0 = 12.5, y0 = 3.5, x1 = 12.5, y1 = 0.5, lwd=3)  
+segments(x0 = 15.5, y0 = 3.5, x1 = 15.5, y1 = 0.5, lwd=3) 
+dev.off()
+
+#c(iGM_sWM_OSA1,iGM_sWM_OSA2,iGM_sWM_OSA3,iGM_sWM_dpn1,iGM_sWM_dpn2,iGM_sWM_dpn3,iGM_sWM_leer1,iGM_sWM_leer2,iGM_sWM_leer3,iGM_sWM_paint1,iGM_sWM_paint2,iGM_sWM_paint3,iGM_sWM_site48021,iGM_sWM_site48022,iGM_sWM_site48023)
+
+#By dataset
+tiff("cor_int_GM_slo_WM_OSA.tiff", res=600, height=250, width=250, units='mm')
+col<- colorRampPalette(c("purple", "white", "red3"))(20)
+corrplot(cor_int_GM_slo_WM_NA[c(1:3),c(1:3)],method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA[c(1:3),c(1:3)], sig.level = c(0.001, 0.01, 0.05),na.label = " ",
+         tl.cex = 2, pch.cex = 3, insig = "label_sig", pch.col = "grey10")
+dev.off()
+
+tiff("cor_int_GM_slo_WM_dpn.tiff", res=600, height=250, width=250, units='mm')
+corrplot(cor_int_GM_slo_WM_NA[c(4:6),c(4:6)],method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA[c(4:6),c(4:6)], sig.level = c(0.001, 0.01, 0.05),na.label = " ",
+         tl.cex = 2, pch.cex = 3, insig = "label_sig", pch.col = "grey10")
+dev.off()
+
+tiff("cor_int_GM_slo_WM_leer.tiff", res=600, height=250, width=250, units='mm')
+corrplot(cor_int_GM_slo_WM_NA[c(7:9),c(7:9)],method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA[c(7:9),c(7:9)], sig.level = c(0.001, 0.01, 0.05),na.label = " ",
+         tl.cex = 2, pch.cex = 3, insig = "label_sig", pch.col = "grey10")
+dev.off()
+
+tiff("cor_int_GM_slo_WM_paint.tiff", res=600, height=250, width=250, units='mm')
+corrplot(cor_int_GM_slo_WM_NA[c(10:12),c(10:12)],method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA[c(10:12),c(10:12)], sig.level = c(0.001, 0.01, 0.05),na.label = " ",
+         tl.cex = 2, pch.cex = 3, insig = "label_sig", pch.col = "grey10")
+dev.off()
+
+tiff("cor_int_GM_slo_WM_site4802.tiff", res=600, height=250, width=250, units='mm')
+corrplot(cor_int_GM_slo_WM_NA[c(13:15),c(13:15)],method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA[c(13:15),c(13:15)], sig.level = c(0.001, 0.01, 0.05),na.label = " ",
+         tl.cex = 2, pch.cex = 3, insig = "label_sig", pch.col = "grey10")
+dev.off()
+
+#Correlations intercepts WM slopes GM
+int_WM_slo_GM <- data.frame(cbind(intercepts_WM_OSA1,intercepts_WM_OSA2,intercepts_WM_OSA3,intercepts_WM_dpn1,intercepts_WM_dpn2,intercepts_WM_dpn3,intercepts_WM_leer1,intercepts_WM_leer2,intercepts_WM_leer3,intercepts_WM_paint1,intercepts_WM_paint2,intercepts_WM_paint3,intercepts_WM_site48021,intercepts_WM_site48022,intercepts_WM_site48023,slopes_GM_OSA1,slopes_GM_OSA2,slopes_GM_OSA3,slopes_GM_dpn1,slopes_GM_dpn2,slopes_GM_dpn3,slopes_GM_leer1,slopes_GM_leer2,slopes_GM_leer3,slopes_GM_paint1,slopes_GM_paint2,slopes_GM_paint3,slopes_GM_site48021,slopes_GM_site48022,slopes_GM_site48023))
+cor_int_WM_slo_GM <- cor(int_WM_slo_GM, use = "complete.obs")
+cor_int_WM_slo_GM <- cor_int_WM_slo_GM[1:15,16:30]
+
+#add NA
+cor_int_WM_slo_GM_NA <- matrix(ncol = 15, nrow = 15)
+colnames(cor_int_WM_slo_GM_NA) <- colnames(cor_int_WM_slo_GM)
+row.names(cor_int_WM_slo_GM_NA) <- row.names(cor_int_WM_slo_GM)
+for(i in seq(from=1, to=ncol(cor_int_WM_slo_GM), by=3)){
+  cor_int_WM_slo_GM_NA[c(i:(i+2)),c(i:(i+2))]<-cor_int_WM_slo_GM[c(i:(i+2)),c(i:(i+2))]
+}
+
+p.mat <- cor.mtest(int_WM_slo_GM)
+p.mat <- p.mat[["p"]]
+p.mat <- p.mat[1:15,16:30]
+q.mat <- p.mat
+q.mat[,] <- p.adjust(q.mat[,],method = "fdr")
+
+q.mat_NA <- matrix(ncol = 15, nrow = 15)
+colnames(q.mat_NA) <- colnames(q.mat)
+row.names(q.mat_NA) <- row.names(q.mat)
+for(i in seq(from=1, to=ncol(q.mat), by=3)){
+  q.mat_NA[c(i:(i+2)),c(i:(i+2))]<-q.mat[c(i:(i+2)),c(i:(i+2))]
+}
+
+colnames(cor_int_WM_slo_GM_NA)<- c("dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1 ","dataset 2","dataset 3")
+rownames(cor_int_WM_slo_GM_NA)<- c("dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1","dataset 2","dataset 3","dataset 1 ","dataset 2","dataset 3")
+
+setwd("~/Projects/Simulation_long/Figures")
+tiff("cor_int_WM_slo_GM.tiff", res=600, height=250, width=250, units='mm')
+col<- colorRampPalette(c("purple", "white", "red3"))(20)
+corrplot(cor_int_WM_slo_GM_NA,method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA, sig.level = c(0.001, 0.01, 0.05), na.label = " ",
+         tl.cex = 1.2, pch.cex = 0.9, insig = "label_sig", pch.col = "grey10")
+
+segments(x0 = 0.5, y0 = 15.5, x1 = 3.5, y1 = 15.5, lwd=3)  #up
+segments(x0 = 0.5, y0 = 12.5, x1 = 3.5, y1 = 12.5, lwd=3)  #bottom
+segments(x0 = 0.5, y0 = 15.5, x1 = 0.5, y1 = 12.5, lwd=3)  #left
+segments(x0 = 3.5, y0 = 15.5, x1 = 3.5, y1 = 12.5, lwd=3)  #right
+
+segments(x0 = 3.5, y0 = 12.5, x1 = 6.5, y1 = 12.5, lwd=3)  
+segments(x0 = 3.5, y0 = 9.5, x1 = 6.5, y1 = 9.5, lwd=3)  
+segments(x0 = 3.5, y0 = 12.5, x1 = 3.5, y1 = 9.5, lwd=3)  
+segments(x0 = 6.5, y0 = 12.5, x1 = 6.5, y1 = 9.5, lwd=3) 
+
+segments(x0 = 6.5, y0 = 9.5, x1 = 9.5, y1 = 9.5, lwd=3)  
+segments(x0 = 6.5, y0 = 6.5, x1 = 9.5, y1 = 6.5, lwd=3)  
+segments(x0 = 6.5, y0 = 9.5, x1 = 6.5, y1 = 6.5, lwd=3)  
+segments(x0 = 9.5, y0 = 9.5, x1 = 9.5, y1 = 6.5, lwd=3) 
+
+segments(x0 = 9.5, y0 = 6.5, x1 = 12.5, y1 = 6.5, lwd=3)  
+segments(x0 = 9.5, y0 = 3.5, x1 = 12.5, y1 = 3.5, lwd=3)  
+segments(x0 = 9.5, y0 = 6.5, x1 = 9.5, y1 = 3.5, lwd=3)  
+segments(x0 = 12.5, y0 = 6.5, x1 = 12.5, y1 = 3.5, lwd=3) 
+
+segments(x0 = 12.5, y0 = 3.5, x1 = 15.5, y1 = 3.5, lwd=3)  
+segments(x0 = 12.5, y0 = 0.5, x1 = 15.5, y1 = 0.5, lwd=3)  
+segments(x0 = 12.5, y0 = 3.5, x1 = 12.5, y1 = 0.5, lwd=3)  
+segments(x0 = 15.5, y0 = 3.5, x1 = 15.5, y1 = 0.5, lwd=3) 
+
+dev.off()
+
+#c(iWM_sGM_OSA1,iWM_sGM_OSA2,iWM_sGM_OSA3,iWM_sGM_dpn1,iWM_sGM_dpn2,iWM_sGM_dpn3,iWM_sGM_leer1,iWM_sGM_leer2,iWM_sGM_leer3,iWM_sGM_paint1,iWM_sGM_paint2,iWM_sGM_paint3,iWM_sGM_site48021,iWM_sGM_site48022,iWM_sGM_site48023)
+
+#By dataset
+tiff("cor_int_WM_slo_GM_OSA.tiff", res=600, height=250, width=250, units='mm')
+col<- colorRampPalette(c("purple", "white", "red3"))(20)
+corrplot(cor_int_WM_slo_GM_NA[c(1:3),c(1:3)],method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA[c(1:3),c(1:3)], sig.level = c(0.001, 0.01, 0.05),na.label = " ",
+         tl.cex = 2, pch.cex = 3, insig = "label_sig", pch.col = "grey10")
+dev.off()
+
+tiff("cor_int_WM_slo_GM_dpn.tiff", res=600, height=250, width=250, units='mm')
+corrplot(cor_int_WM_slo_GM_NA[c(4:6),c(4:6)],method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA[c(4:6),c(4:6)], sig.level = c(0.001, 0.01, 0.05),na.label = " ",
+         tl.cex = 2, pch.cex = 3, insig = "label_sig", pch.col = "grey10")
+dev.off()
+
+tiff("cor_int_WM_slo_GM_leer.tiff", res=600, height=250, width=250, units='mm')
+corrplot(cor_int_WM_slo_GM_NA[c(7:9),c(7:9)],method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA[c(7:9),c(7:9)], sig.level = c(0.001, 0.01, 0.05),na.label = " ",
+         tl.cex = 2, pch.cex = 3, insig = "label_sig", pch.col = "grey10")
+dev.off()
+
+tiff("cor_int_WM_slo_GM_paint.tiff", res=600, height=250, width=250, units='mm')
+corrplot(cor_int_WM_slo_GM_NA[c(10:12),c(10:12)],method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA[c(10:12),c(10:12)], sig.level = c(0.001, 0.01, 0.05),na.label = " ",
+         tl.cex = 2, pch.cex = 3, insig = "label_sig", pch.col = "grey10")
+dev.off()
+
+tiff("cor_int_WM_slo_GM_site4802.tiff", res=600, height=250, width=250, units='mm')
+corrplot(cor_int_WM_slo_GM_NA[c(13:15),c(13:15)],method="color",tl.col="black",tl.srt=60,col=col,
+         p.mat = q.mat_NA[c(13:15),c(13:15)], sig.level = c(0.001, 0.01, 0.05),na.label = " ",
+         tl.cex = 2, pch.cex = 3, insig = "label_sig", pch.col = "grey10")
+dev.off()
+```
+
+#Stats numbers
+```{r, warning=FALSE, message=FALSE}
+
+dataset_int_slo<-cbind(intercepts,slopes)
+
+#Correlations intercepts
+mean(c(cor_int[1,1],cor_int[2,2],cor_int[3,3])) #OSA
+mean(c(cor_int[4,4],cor_int[5,5],cor_int[6,6])) #dpn
+mean(c(cor_int[7,7],cor_int[8,8],cor_int[9,9])) #leer
+mean(c(cor_int[10,10],cor_int[11,11],cor_int[12,12])) #paint
+mean(c(cor_int[13,13],cor_int[14,14],cor_int[15,15])) #site4802
+
+#Correlations slopes
+mean(c(cor_slo[1,1],cor_slo[2,2],cor_slo[3,3])) #OSA
+mean(c(cor_slo[1,1],cor_slo[3,3])) #OSA
+mean(c(cor_slo[4,4],cor_slo[5,5],cor_slo[6,6])) #dpn
+mean(c(cor_slo[7,7],cor_slo[8,8],cor_slo[9,9])) #leer
+mean(c(cor_slo[10,10],cor_slo[11,11],cor_slo[12,12])) #paint
+mean(c(cor_slo[11,11],cor_slo[12,12])) #paint
+mean(c(cor_slo[13,13],cor_slo[14,14],cor_slo[15,15])) #site4802
+
+ggplot(dataset_int_slo,aes(x=slopes_GM_OSA1,y=slopes_WM_OSA1))+
+  geom_point()
+ggplot(dataset_int_slo,aes(x=slopes_GM_dpn1,y=slopes_WM_dpn1))+
+  geom_point()
+ggplot(dataset_int_slo,aes(x=slopes_GM_leer1,y=slopes_WM_leer1))+
+  geom_point()
+ggplot(dataset_int_slo,aes(x=slopes_GM_paint1,y=slopes_WM_paint1))+
+  geom_point()
+ggplot(dataset_int_slo,aes(x=slopes_GM_site48021,y=slopes_WM_site48021))+
+  geom_point()
+
+#Correlations intercepts GM slopes WM
+mean(c(cor_int_GM_slo_WM [1,1],cor_int_GM_slo_WM [2,2],cor_int_GM_slo_WM [3,3])) #OSA
+mean(c(cor_int_GM_slo_WM [4,4],cor_int_GM_slo_WM [5,5],cor_int_GM_slo_WM [6,6])) #dpn
+mean(c(cor_int_GM_slo_WM [7,7],cor_int_GM_slo_WM [8,8],cor_int_GM_slo_WM [9,9])) #leer
+mean(c(cor_int_GM_slo_WM [10,10],cor_int_GM_slo_WM [11,11],cor_int_GM_slo_WM [12,12])) #paint
+mean(c(cor_int_GM_slo_WM [13,13],cor_int_GM_slo_WM [14,14],cor_int_GM_slo_WM [15,15])) #site4802
+
+
+#Correlations intercepts WM slopes GM
+mean(c(cor_int_WM_slo_GM[1,1],cor_int_WM_slo_GM[2,2],cor_int_WM_slo_GM[3,3])) #OSA
+mean(c(cor_int_WM_slo_GM[1,1],cor_int_WM_slo_GM[3,3])) #OSA
+mean(c(cor_int_WM_slo_GM[4,4],cor_int_WM_slo_GM[5,5],cor_int_WM_slo_GM[6,6])) #dpn
+mean(c(cor_int_WM_slo_GM[7,7],cor_int_WM_slo_GM[8,8],cor_int_WM_slo_GM[9,9])) #leer
+mean(c(cor_int_WM_slo_GM[10,10],cor_int_WM_slo_GM[11,11],cor_int_WM_slo_GM[12,12])) #paint
+mean(c(cor_int_WM_slo_GM[11,11],cor_int_WM_slo_GM[12,12])) #paint
+mean(c(cor_int_WM_slo_GM[13,13],cor_int_WM_slo_GM[14,14],cor_int_WM_slo_GM[15,15])) #site4802
+
+cor_int_WM_slo_GM 
+
+```
